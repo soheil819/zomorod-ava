@@ -34,9 +34,13 @@
 
 ### نصب سریع از فورک آوا
 
+<div dir="ltr" align="left">
+
 ```bash
 tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
 ```
+
+</div>
 
 پیش‌فرض بدون ری‌استارت؛ جزئیات نصب و آپدیت در بخش پایین همین فایل.
 
@@ -82,6 +86,8 @@ tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-
 
 ### بررسی نسخه پیش از انتشار
 
+<div dir="ltr" align="left">
+
 ```bash
 bun install --frozen-lockfile
 bun run test
@@ -90,7 +96,11 @@ bun run build
 PASARGUARD_SOURCE=/path/to/panel-v5.6.0 python3 -m unittest discover -s tests -p 'test_backend.py' -v
 ```
 
+</div>
+
 تست مرورگر با دادهٔ ساختگی و بدون حساب واقعی اجرا می‌شود:
+
+<div dir="ltr" align="left">
 
 ```bash
 python3 -m pip install jinja2
@@ -98,6 +108,8 @@ bunx playwright install chromium
 python3 tests/render_preview.py
 node tests/browser.mjs
 ```
+
+</div>
 
 حداقل Node.js برای تست‌های TypeScript نسخهٔ ۲۴ است. خروجی قابل نصب همچنان یک HTML مستقل است و مرورگر کاربر به Node.js نیاز ندارد.
 
@@ -229,9 +241,13 @@ Zomorod دیگر Local Storage مربوط به Theme پنل PasarGuard را لم
 
 دستور تک‌خطی نصب روی سرور دارای PasarGuard، از فورک زمرد آوا:
 
+<div dir="ltr" align="left">
+
 ```bash
 tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
 ```
+
+</div>
 
 این دستور ابتدا فایل را دانلود می‌کند و فقط در صورت دانلود موفق اجرا می‌کند. نصب از یک Commit ثابت فورک انجام می‌شود؛ اگر SHA مشخص نشود، نصب متوقف می‌شود.
 
@@ -247,32 +263,54 @@ tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-
 
 بعد از اولین نصب، روش رسمی بروزرسانی این است:
 
+<div dir="ltr" align="left">
+
 ```bash
 sudo zomorod update
 ```
 
-Updater ابتدا SHA دقیق آخرین Commit شاخه `main` فورک زمرد آوا را Resolve می‌کند و سپس همان Snapshot ثابت را نصب می‌کند تا فایل‌های چند نسخه با هم مخلوط نشوند.
+</div>
+
+به‌روزرسان ابتدا شناسهٔ دقیق آخرین نسخه را از شاخهٔ اصلی فورک زمرد آوا دریافت می‌کند و سپس فایل‌های همان نسخه را نصب می‌کند. به این ترتیب فایل‌های چند نسخه با هم مخلوط نمی‌شوند.
 
 برای حذف امن افزونه (بدون حذف حساب‌ها، اشتراک‌ها و اطلاعات کاربران پاسارگارد):
+
+<div dir="ltr" align="left">
 
 ```bash
 sudo zomorod uninstall
 ```
 
+</div>
+
 دستور بالا تأیید صریح می‌خواهد. فایل‌های پشتیبان و اطلاعات تنظیمات زمرد حفظ می‌شوند و فقط اجزای نصب‌شدهٔ زمرد حذف خواهند شد.
 
 برای بررسی نسخه و وضعیت نصب:
+
+<div dir="ltr" align="left">
 
 ```bash
 zomorod version
 zomorod status
 ```
 
-اگر CLI هنوز روی یک نصب قدیمی وجود ندارد، یک بار Installer بخش «نصب» را اجرا کنید تا `/usr/local/bin/zomorod` ساخته شود.
+</div>
+
+اگر ابزار خط فرمان زمرد روی نصب قدیمی وجود ندارد، یک بار دستور بخش «نصب» را اجرا کنید. این کار ابزار خط فرمان را در مسیر زیر ایجاد می‌کند:
+
+<div dir="ltr" align="left">
+
+```text
+/usr/local/bin/zomorod
+```
+
+</div>
 
 ---
 
 ## 📂 مسیرهای اصلی
+
+<div dir="ltr" align="left">
 
 ```text
 /opt/zomorod/
@@ -284,6 +322,8 @@ zomorod status
 /var/lib/pasarguard/templates/subscription/index.html
 /var/lib/pasarguard/zomorod/admin-subscriptions.json
 ```
+
+</div>
 
 ---
 
