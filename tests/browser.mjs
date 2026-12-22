@@ -153,15 +153,13 @@ try {
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'mobile overflow in '+layout);
         assert.equal(await page.locator('.treasury-config-card').count(),4,'config list still present');
-        if (layout!=='original') {
-          const centered=await page.locator('.treasury-orbit-center').evaluate(el=>{
-            const outer=el.getBoundingClientRect();
-            const top=el.querySelector('strong').getBoundingClientRect().top;
-            const bottom=el.querySelector('span').getBoundingClientRect().bottom;
-            return Math.abs((outer.top+outer.bottom)/2-(top+bottom)/2)<3;
-          });
-          assert.ok(centered,'usage gauge text should be centered in '+layout);
-        }
+        const centered=await page.locator('.treasury-orbit-center').evaluate(el=>{
+          const outer=el.getBoundingClientRect();
+          const top=el.querySelector('strong').getBoundingClientRect().top;
+          const bottom=el.querySelector('span').getBoundingClientRect().bottom;
+          return Math.abs((outer.top+outer.bottom)/2-(top+bottom)/2)<3;
+        });
+        assert.ok(centered,'usage gauge text should be centered in '+layout);
 
         if (primary===palettes[0][0]) {
           await page.screenshot({path:new URL('../screenshots/pro-'+layout+(dark?'-dark':'-light')+'-mobile.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
