@@ -33,11 +33,43 @@
   },
   "usage": {
     "title": "使用统计",
+    "subtitle": "流量历史与分时段明细",
     "dataPoints": "总数据点",
     "error": "加载图表数据时出错",
     "recentActivity": "最近活动",
     "totalUsage": "总使用量",
-    "noDataInRange": "所选范围内没有数据"
+    "noDataInRange": "所选范围内没有数据",
+    "detailedTotals": "流量汇总明细",
+    "periodTotal": "所选周期",
+    "averagePerPeriod": "活跃均值",
+    "peakUsage": "峰值时段",
+    "activePeriods": "活跃时段",
+    "breakdownTitle": "流量明细",
+    "byPeriod": "按时段",
+    "byNode": "按节点",
+    "nodeLabel": "节点 {{id}}",
+    "currentCycle": "当前周期",
+    "previousCycles": "历史周期",
+    "allTimeLabel": "累计总量",
+    "resetStrategy": "流量重置",
+    "reset": {
+      "no_reset": "不自动重置",
+      "day": "每日重置",
+      "week": "每周重置",
+      "month": "每月重置",
+      "year": "每年重置"
+    }
+  },
+  "devices": {
+    "title": "设备与会话",
+    "subtitle": "来自订阅接口的权威状态",
+    "accountActivity": "账户最近活动",
+    "registeredCount": "已登记 {{count}} 台",
+    "registeredLabel": "已登记设备",
+    "registeredTag": "已登记",
+    "unavailableBadge": "未提供",
+    "unavailableTitle": "无法获取单台设备会话列表",
+    "unavailableBody": "当前 PasarGuard 订阅接口仅提供账户级最近活动时间，不返回单个已连接设备或实时 VPN 会话列表。"
   },
   "common": {
     "loading": "正在加载...",
@@ -150,6 +182,7 @@
     "stale": "刷新失败，显示之前的信息。",
     "unavailable": "无法加载订阅。请检查网络和订阅链接。",
     "startsOnUse": "首次连接时开始计时",
+    "createdAt": "创建时间",
     "nextPlan": "下个套餐",
     "appsDescription": "选择适合您设备的应用",
     "connectionCount": "订阅中有 {{count}} 个配置",

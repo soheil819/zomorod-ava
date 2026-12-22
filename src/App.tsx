@@ -9,11 +9,12 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { OnlineBadge } from '@/components/online-badge';
 import { TrafficChart } from '@/components/traffic-chart';
+import { DeviceStatusCard } from '@/components/device-status-card';
 import { ConnectionLinks } from '@/components/connection-links';
 import { ProminentSubscriptionLink } from '@/components/prominent-subscription-link';
 import { AppsList } from '@/components/AppsList';
 import { formatRelativeExpiry, formatDate } from '@/lib/dateFormatter';
-import { aggregateUsage, formatBytes, getSubscriptionPath, safeExternalUrl } from '@/lib/subscriptionData';
+import { aggregateUsage, computePreviousCycleTraffic, formatBytes, getSubscriptionPath, safeExternalUrl } from '@/lib/subscriptionData';
 import { cn } from '@/lib/utils';
 
 function App() {
@@ -33,7 +34,7 @@ function App() {
   }, []);
 
   const { startTime, period } = useMemo(() => {
-    const hours = ({ '24h': 24, '7d': 168, '30d': 720 } as Record<string, number>)[timeRange] ?? 168;
+    const hours = ({ '24h': 24, '7d': 168, '30d': 720, '90d': 2160 } as Record<string, number>)[timeRange] ?? 168;
     return { startTime: new Date(refreshedAt - hours * 3600000), period: hours > 24 ? 'day' : 'hour' };
   }, [timeRange, refreshedAt]);
   const { chartData, chartError } = useChartData(startTime, period, Boolean(data));
@@ -69,9 +70,19 @@ function App() {
   const status = ['active', 'disabled', 'limited', 'expired', 'on_hold'].includes(data.status) ? data.status : 'disabled';
   const unlimited = !data.data_limit || data.data_limit <= 0;
   const used = Math.max(0, Number.isFinite(data.used_traffic) ? data.used_traffic : 0);
+  const lifetime = Math.max(0, Number.isFinite(data.lifetime_used_traffic) ? data.lifetime_used_traffic : 0);
+  const previousCycles = computePreviousCycleTraffic(used, lifetime);
   const percentage = unlimited ? 0 : Math.max(0, Math.min(100, used / data.data_limit! * 100));
   const remaining = unlimited ? t('userInfo.unlimited') : formatBytes(Math.max(0, data.data_limit! - used));
   const expiry = formatRelativeExpiry(data.expire, t);
+  const expiryLabel = status === 'on_hold'
+    ? t('pro.startsOnUse')
+    : !data.expire || data.expire === '0'
+      ? t('userInfo.noTimeLimit')
+      : formatDate(data.expire, locale);
+  const resetKey = ['no_reset', 'day', 'week', 'month', 'year'].includes(data.data_limit_reset_strategy)
+    ? data.data_limit_reset_strategy
+    : 'no_reset';
   const statusTone = status === 'active' ? 'success' : status === 'on_hold' ? 'info' : 'warning';
   const announceUrl = safeExternalUrl(headers?.['announce-url']);
   const hasLinks = Boolean(configData?.links.length);
@@ -101,23 +112,116 @@ function App() {
           <div className="pro-dashboard-grid">
             <div className="pro-overview">
               <section className={cn('treasury-hero pro-hero', `pro-tone-${statusTone}`)} aria-labelledby="account-status">
-                <div className="pro-hero-top"><span className="pro-card-label"><ShieldCheck className="size-4" />{t('pro.serviceOverview')}</span><span id="account-status" className={cn('pro-status', `pro-status-${statusTone}`)}><i />{t(`status.${status}`)}</span></div>
-                <div className="pro-hero-body">
-                  <div className="pro-balance"><span>{t('remaining')}</span><strong dir="auto">{remaining}</strong><p>{t(`pro.description.${status}`)}</p></div>
-                  <div className="treasury-orbit pro-orbit" style={{ '--progress': `${percentage * 3.6}deg` } as CSSProperties} role="img" aria-label={`${percentage.toFixed(0)}% ${t('userInfo.used')}`}><div className="treasury-orbit-center"><strong>{percentage.toFixed(0)}<small>%</small></strong><span>{t('userInfo.used')}</span></div></div>
+                <div className="pro-hero-top">
+                  <span className="pro-card-label"><ShieldCheck className="size-4" />{t('pro.serviceOverview')}</span>
+                  <span id="account-status" className={cn('pro-status', `pro-status-${statusTone}`)}><i />{t(`status.${status}`)}</span>
                 </div>
-                <div className="pro-hero-bottom"><span><Database className="size-3.5" />{formatBytes(used)} / {unlimited ? '∞' : formatBytes(data.data_limit!)}</span><span><CalendarDays className="size-3.5" />{status === 'on_hold' ? t('pro.startsOnUse') : expiry.time}</span></div>
+                <div className="pro-hero-body">
+                  <div className="pro-balance">
+                    <span>{t('remaining')}</span>
+                    <strong><bdi dir="ltr">{remaining}</bdi></strong>
+                    <p>{t(`pro.description.${status}`)}</p>
+                  </div>
+                  <div className="treasury-orbit pro-orbit" style={{ '--progress': `${percentage * 3.6}deg` } as CSSProperties} role="img" aria-label={`${percentage.toFixed(0)}% ${t('userInfo.used')}`}>
+                    <div className="treasury-orbit-center">
+                      <strong dir="ltr">{percentage.toFixed(0)}<small>%</small></strong>
+                      <span>{t('userInfo.used')}</span>
+                    </div>
+                  </div>
+                </div>
+                {!unlimited && (
+                  <div className="pro-hero-meter" aria-hidden="true">
+                    <span className="pro-hero-meter-fill" style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }} />
+                  </div>
+                )}
+                <div className="pro-hero-bottom">
+                  <span><Database className="size-3.5" /><bdi dir="ltr">{formatBytes(used)} / {unlimited ? '∞' : formatBytes(data.data_limit!)}</bdi></span>
+                  <span><CalendarDays className="size-3.5" />{status === 'on_hold' ? t('pro.startsOnUse') : expiry.time}</span>
+                </div>
               </section>
 
               <section className="pro-stat-grid" aria-label={t('pro.serviceOverview')}>
-                <div className="pro-stat"><span className="pro-stat-icon"><ArrowUpRight className="size-4" /></span><span>{t('userInfo.usedTraffic')}</span><strong dir="ltr">{formatBytes(used)}</strong></div>
-                <div className="pro-stat"><span className="pro-stat-icon"><Database className="size-4" /></span><span>{t('userInfo.totalLimit')}</span><strong dir="auto">{unlimited ? t('userInfo.unlimited') : formatBytes(data.data_limit!)}</strong></div>
-                <div className="pro-stat"><span className="pro-stat-icon"><Activity className="size-4" /></span><span>{t('userInfo.lifetimeTraffic')}</span><strong dir="ltr">{formatBytes(data.lifetime_used_traffic || 0)}</strong></div>
+                <div className="pro-stat">
+                  <span className="pro-stat-icon"><ArrowUpRight className="size-4" /></span>
+                  <span>{t('userInfo.usedTraffic')}</span>
+                  <strong><bdi dir="ltr">{formatBytes(used)}</bdi></strong>
+                  <small>{t('usage.currentCycle')}</small>
+                </div>
+                <div className="pro-stat">
+                  <span className="pro-stat-icon"><Database className="size-4" /></span>
+                  <span>{t('userInfo.totalLimit')}</span>
+                  <strong><bdi dir="auto">{unlimited ? t('userInfo.unlimited') : formatBytes(data.data_limit!)}</bdi></strong>
+                  <small>{t(`usage.reset.${resetKey}`)}</small>
+                </div>
+                <div className="pro-stat">
+                  <span className="pro-stat-icon"><CalendarDays className="size-4" /></span>
+                  <span>{t('userInfo.expiryDate')}</span>
+                  <strong><bdi dir="auto">{status === 'on_hold' ? t('pro.startsOnUse') : expiry.time}</bdi></strong>
+                  <small><bdi dir="ltr">{expiryLabel}</bdi></small>
+                </div>
+                <div className="pro-stat">
+                  <span className="pro-stat-icon"><Activity className="size-4" /></span>
+                  <span>{t('userInfo.lifetimeTraffic')}</span>
+                  <strong><bdi dir="ltr">{formatBytes(lifetime)}</bdi></strong>
+                  <small>
+                    {previousCycles > 0
+                      ? <>{t('usage.previousCycles')}: <bdi dir="ltr">{formatBytes(previousCycles)}</bdi></>
+                      : t('usage.allTimeLabel')}
+                  </small>
+                </div>
               </section>
 
-              <TrafficChart data={chartUsage} isLoading={!chartData && !chartError} error={chartError} timeRange={timeRange} onTimeRangeChange={value => { setTimeRange(value); setRefreshedAt(Date.now()); }} />
-              {announcement && <section className="treasury-notice pro-notice" aria-labelledby="announcement-title"><div className="treasury-notice-icon"><Bell className="size-5" /></div><div className="min-w-0 flex-1"><h2 id="announcement-title">{t('userInfo.announcement')}</h2><p className="whitespace-pre-wrap break-words">{announcement}</p>{announceUrl && <a href={announceUrl} target="_blank" rel="noopener noreferrer" className="ios-link">{t('userInfo.viewAnnouncement')}</a>}</div></section>}
-              <section className="pro-detail-card"><h2>{t('pro.accountDetails')}</h2><dl><div><dt>{t('userInfo.expiryDate')}</dt><dd>{status === 'on_hold' ? t('pro.startsOnUse') : !data.expire || data.expire === '0' ? t('userInfo.noTimeLimit') : formatDate(data.expire, locale)}</dd></div><div><dt>{t('userInfo.lastOnline')}</dt><dd>{data.online_at ? formatDate(data.online_at, locale) : t('notConnectedYet')}</dd></div>{data.next_plan && <div><dt>{t('pro.nextPlan')}</dt><dd>{data.next_plan.data_limit ? formatBytes(data.next_plan.data_limit) : t('userInfo.unlimited')}</dd></div>}</dl></section>
+              <TrafficChart
+                data={chartUsage}
+                rawStats={chartData?.stats}
+                isLoading={!chartData && !chartError}
+                error={chartError}
+                timeRange={timeRange}
+                onTimeRangeChange={value => { setTimeRange(value); setRefreshedAt(Date.now()); }}
+              />
+
+              <DeviceStatusCard user={data} locale={locale} />
+
+              {announcement && (
+                <section className="treasury-notice pro-notice" aria-labelledby="announcement-title">
+                  <div className="treasury-notice-icon"><Bell className="size-5" /></div>
+                  <div className="min-w-0 flex-1">
+                    <h2 id="announcement-title">{t('userInfo.announcement')}</h2>
+                    <p className="whitespace-pre-wrap break-words">{announcement}</p>
+                    {announceUrl && <a href={announceUrl} target="_blank" rel="noopener noreferrer" className="ios-link">{t('userInfo.viewAnnouncement')}</a>}
+                  </div>
+                </section>
+              )}
+
+              <section className="pro-detail-card">
+                <h2>{t('pro.accountDetails')}</h2>
+                <dl>
+                  <div>
+                    <dt>{t('userInfo.expiryDate')}</dt>
+                    <dd dir="ltr">{expiryLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('usage.resetStrategy')}</dt>
+                    <dd>{t(`usage.reset.${resetKey}`)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('userInfo.lastOnline')}</dt>
+                    <dd dir="ltr">{data.online_at ? formatDate(data.online_at, locale) : t('notConnectedYet')}</dd>
+                  </div>
+                  {data.created_at && (
+                    <div>
+                      <dt>{t('pro.createdAt')}</dt>
+                      <dd dir="ltr">{formatDate(data.created_at, locale)}</dd>
+                    </div>
+                  )}
+                  {data.next_plan && (
+                    <div>
+                      <dt>{t('pro.nextPlan')}</dt>
+                      <dd>{data.next_plan.data_limit ? formatBytes(data.next_plan.data_limit) : t('userInfo.unlimited')}</dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
             </div>
 
             <aside className="pro-connections">

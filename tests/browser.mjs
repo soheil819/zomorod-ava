@@ -37,6 +37,16 @@ try {
   await page.waitForSelector('[data-zomorod="active"]');
   await page.waitForFunction(() => document.querySelectorAll('.treasury-config-card').length === 4);
   await page.waitForFunction(() => document.querySelector('.treasury-chart-total')?.textContent.includes('8.00 GB'));
+  assert.equal(await page.locator('.pro-stat').count(), 4, 'usage-first summary needs 4 account metrics');
+  assert.equal(await page.locator('.pro-usage-metric').count(), 4, 'chart needs separate detailed totals');
+  await page.locator('.pro-breakdown-tabs button').nth(1).click();
+  assert.equal(await page.locator('[data-breakdown="node"] .pro-breakdown-row').count(), 2, 'multi-node breakdown should render both nodes');
+  await page.locator('.pro-breakdown-tabs button').first().click();
+  await page.locator('.pro-range-control button').nth(3).click();
+  await page.locator('.pro-range-control button').nth(1).click();
+  assert.equal(await page.locator('[data-zomorod-devices] .pro-devices-unavailable').count(), 1, 'PasarGuard 5.6.0 info lacks device list and must state unavailable truthfully');
+  assert.equal(await page.locator('[data-zomorod-devices] .pro-device-row').count(), 0, 'must never fabricate connected devices');
+  assert.ok(!(await page.locator('[data-zomorod-devices]').textContent()).match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/), 'must never display raw IP as device identity');
   assert.ok((await page.locator('#account-status').textContent()).includes('فعال'));
   assert.ok(!(await page.locator('#account-status').textContent()).includes('متصل'));
   assert.ok(!(await page.locator('.treasury-server-ping').allTextContents()).some(text => /\d+\s*ms/.test(text)));
@@ -64,6 +74,14 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: new URL('../screenshots/pro-light-mobile.png', import.meta.url).pathname, fullPage: true, animations: 'disabled' });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile must not overflow horizontally');
+  const mobileUsageFirst = await page.evaluate(() => {
+    const top = sel => document.querySelector(sel).getBoundingClientRect().top;
+    return top('.pro-hero') < top('.pro-stat-grid')
+      && top('.pro-stat-grid') < top('.treasury-traffic-card')
+      && top('.treasury-traffic-card') < top('[data-zomorod-devices]')
+      && top('[data-zomorod-devices]') < top('.pro-connections');
+  });
+  assert.ok(mobileUsageFirst, 'mobile hierarchy must place hero, stats, chart, and devices above connection list');
   // The actual runtime must keep its computed palette unchanged when the style
   // is switched, including the legacy original/missing field case.
   const layouts = ['original','neon','atlas','glass'];
@@ -161,19 +179,31 @@ try {
     await switchLayout(layout);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'320px mobile overflow in '+layout);
   }
-  // Desktop captures + spatial geometry & non-overlap verification on default Zomorod palette.
+  // Desktop captures + spatial geometry, chart width & non-overlap verification on default Zomorod palette.
   await page.setViewportSize({width:1440,height:1100});
   const desktopLayouts=new Set();
   for (const layout of layouts) {
     await switchLayout(layout);
+    await page.waitForTimeout(120);
     const geom=await page.evaluate(()=>{
-      const h=document.querySelector('.pro-hero').getBoundingClientRect();
-      const c=document.querySelector('.pro-connections').getBoundingClientRect();
-      const overlap=!(h.right<=c.left+1||c.right<=h.left+1||h.bottom<=c.top+1||c.bottom<=h.top+1);
+      const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+      const boxes=['.pro-hero','.pro-stat-grid','.treasury-traffic-card','[data-zomorod-devices]','.pro-connections'].map(rect);
+      const overlaps=(a,b)=>!(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1);
+      let overlap=false;
+      for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++) if(overlaps(boxes[i],boxes[j])) overlap=true;
+      const [h,,t,,c]=boxes;
+      const chartCard=t.width;
+      const chartSvg=document.querySelector('.treasury-traffic-card .recharts-surface')?.getBoundingClientRect().width || 0;
       const h1Tracking=getComputedStyle(document.querySelector('.pro-page-heading h1')).letterSpacing;
-      return { key:`${Math.round(h.width/60)}:${Math.round(h.x/60)}:${Math.round(c.width/60)}:${Math.round(c.x/60)}`, overlap, h1Tracking };
+      return {
+        key:`${Math.round(h.width/60)}:${Math.round(h.x/60)}:${Math.round(t.x/60)}:${Math.round(c.width/60)}:${Math.round(c.x/60)}`,
+        overlap,
+        chartFill: chartCard > 0 ? chartSvg / chartCard : 0,
+        h1Tracking,
+      };
     });
-    assert.ok(!geom.overlap,'desktop hero and connections must not overlap in '+layout);
+    assert.ok(!geom.overlap,'desktop panels must not overlap in '+layout);
+    assert.ok(geom.chartFill>=0.75,`chart SVG must fill its container in ${layout} (got ${(geom.chartFill*100).toFixed(0)}%)`);
     if (layout!=='original') assert.ok(geom.h1Tracking==='0px'||geom.h1Tracking==='normal',`RTL heading letter-spacing must be 0 in ${layout}, got ${geom.h1Tracking}`);
     desktopLayouts.add(geom.key);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'desktop overflow in '+layout);

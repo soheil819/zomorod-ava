@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateUsage, formatBytes, getSubscriptionPath, normalizeConfigLinks, safeExternalUrl } from '../src/lib/subscriptionData.ts';
+import {
+  aggregateUsage,
+  computePreviousCycleTraffic,
+  extractRegisteredDevices,
+  formatBytes,
+  getSubscriptionPath,
+  normalizeConfigLinks,
+  safeExternalUrl,
+  summarizeUsage,
+} from '../src/lib/subscriptionData.ts';
 import { parseLink, getProtocol } from '../src/lib/linkParser.ts';
 import { convertWireGuardUrlToConfig, encodeSubscriptionContentToBase64, getWireGuardDownloadPayload } from '../src/lib/subscriptionConfig.ts';
 
@@ -58,4 +67,33 @@ test('WireGuard URI fields cannot inject configuration directives', () => {
 test('Unicode subscription content round-trips through Base64', () => {
   const input = 'vless://example#آلمان 🇩🇪';
   assert.equal(Buffer.from(encodeSubscriptionContentToBase64(input), 'base64').toString('utf8'), input);
+});
+test('usage summary calculates totals, averages, peak and per-node share from /usage stats', () => {
+  const stats = {
+    1: [{ period_start: '2026-11-11T00:00:00Z', total_traffic: 100 }, { period_start: '2026-11-12T00:00:00Z', total_traffic: 200 }],
+    2: [{ period_start: '2026-11-11T00:00:00Z', total_traffic: 50 }, { period_start: '2026-11-12T00:00:00Z', total_traffic: 250 }],
+  };
+  const summary = summarizeUsage(stats);
+  assert.equal(summary.totalBytes, 600);
+  assert.equal(summary.activeBuckets, 2);
+  assert.equal(summary.totalBuckets, 2);
+  assert.equal(summary.averageBytes, 300);
+  assert.equal(summary.peakPoint?.total_traffic, 450);
+  assert.equal(summary.nodes.length, 2);
+  assert.equal(summary.nodes[0].id, '1');
+  assert.equal(summary.nodes[0].bytes, 300);
+  assert.equal(Math.round(summary.nodes[0].share), 50);
+  assert.equal(computePreviousCycleTraffic(12, 38), 26);
+  assert.equal(computePreviousCycleTraffic(50, 38), 0);
+});
+test('registered devices extractor rejects raw IPs, HTTP user-agents and missing data', () => {
+  assert.deepEqual(extractRegisteredDevices({ username: 'demo', online_at: '2026-11-12T10:30:00Z' }), []);
+  assert.deepEqual(extractRegisteredDevices({
+    devices: [
+      { id: '1', label: '192.168.1.5', platform: 'iOS' },
+      { id: '2', label: '2001:db8::1', platform: 'Linux' },
+      { id: '3', label: 'Mozilla/5.0 (iPhone)', platform: 'iOS' },
+      { id: '4', label: 'Work Laptop', platform: 'macOS', last_seen: '2026-11-12T10:30:00Z' },
+    ],
+  }), [{ id: '4', label: 'Work Laptop', platform: 'macOS', last_seen: '2026-11-12T10:30:00Z' }]);
 });

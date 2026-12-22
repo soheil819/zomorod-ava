@@ -16,13 +16,17 @@ html[data-zomorod-layout][lang^="fa"] .pro-shell :is(h1,h2,h3,.pro-eyebrow,.pro-
 html[data-zomorod-layout][lang^="ar"] .pro-shell :is(h1,h2,h3,.pro-eyebrow,.pro-edition,.pro-card-label,.pro-status,.pro-balance>strong,.pro-stat strong,.treasury-subscription-copy>span){
   letter-spacing:0;
 }
-html[data-zomorod-layout] .pro-shell :is(.pro-balance>strong,.pro-stat strong,.pro-orbit strong,.treasury-chart-total span){
+html[data-zomorod-layout] .pro-shell :is(.pro-balance>strong,.pro-stat strong,.pro-orbit strong,.treasury-chart-total span,.pro-usage-metric>strong){
   font-variant-numeric:tabular-nums;
 }
 /* Keep both labels centered within the circular or square usage gauge. */
 html[data-zomorod-layout] .pro-shell .pro-orbit .treasury-orbit-center{
   justify-content:center;
   text-align:center;
+}
+html[data-zomorod-layout] .pro-shell .pro-devices-icon{
+  background:var(--muted);
+  color:var(--foreground);
 }
 html[data-zomorod-layout] .pro-shell .treasury-subscription-card::after,
 html[data-zomorod-layout] .pro-shell .treasury-config-rail{display:none}
@@ -71,12 +75,12 @@ html[data-zomorod-layout] .pro-shell .treasury-link-action.is-selected{
   }
 }
 
-/* ── NEON: Technical grid console with restrained single accent ─────────── */
+/* ── NEON: Precision telemetry console (Hero + 2x2 KPIs, wide chart, 2-col configs) ── */
 html[data-zomorod-layout="neon"] .pro-shell{
   background-color:var(--background);
   background-image:
-    linear-gradient(to right,color-mix(in srgb,var(--foreground) 5%,transparent) 1px,transparent 1px),
-    linear-gradient(to bottom,color-mix(in srgb,var(--foreground) 5%,transparent) 1px,transparent 1px);
+    linear-gradient(to right,color-mix(in srgb,var(--foreground) 4.5%,transparent) 1px,transparent 1px),
+    linear-gradient(to bottom,color-mix(in srgb,var(--foreground) 4.5%,transparent) 1px,transparent 1px);
   background-size:24px 24px;
   background-position:top center;
 }
@@ -94,10 +98,10 @@ html[data-zomorod-layout="neon"] .pro-shell .pro-edition{
   background:var(--muted);
   color:var(--foreground);
 }
-html[data-zomorod-layout="neon"] .pro-shell :is(.pro-refresh,.pro-stat-icon,.treasury-link-action,.pro-config-search,.treasury-server-icon,.pro-connect-button,.pro-protocol-filters button,.treasury-copy-all,.pro-guide-title>span,.treasury-links-heading>span,.treasury-section-title>div>span){
+html[data-zomorod-layout="neon"] .pro-shell :is(.pro-refresh,.pro-stat-icon,.pro-devices-icon,.treasury-link-action,.pro-config-search,.treasury-server-icon,.pro-connect-button,.pro-protocol-filters button,.treasury-copy-all,.pro-guide-title>span,.treasury-links-heading>span,.treasury-section-title>div>span,.pro-range-control,.pro-range-control .ios-segmented-item,.pro-usage-metric,.pro-breakdown-tabs,.pro-breakdown-tabs button,.pro-devices-activity,.pro-devices-unavailable,.pro-device-row,.pro-devices-badge){
   border-radius:4px;
 }
-html[data-zomorod-layout="neon"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card,.treasury-subscription-card,.pro-notice){
+html[data-zomorod-layout="neon"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-devices-card,.treasury-config-card,.treasury-subscription-card,.pro-notice){
   border-radius:4px;
   border:1px solid var(--border);
   background:var(--card-solid);
@@ -110,10 +114,11 @@ html[data-zomorod-layout="neon"] .pro-shell .pro-hero{
   border:1px solid var(--border);
   border-inline-start:3px solid var(--primary);
   box-shadow:none;
-  min-height:208px;
+  min-height:224px;
 }
 html[data-zomorod-layout="neon"] .pro-shell .pro-hero::before,
 html[data-zomorod-layout="neon"] .pro-shell .pro-hero::after{display:none}
+html[data-zomorod-layout="neon"] .pro-shell .pro-hero-meter{background:var(--muted);border-radius:2px;height:4px}
 html[data-zomorod-layout="neon"] .pro-shell .pro-card-label,
 html[data-zomorod-layout="neon"] .pro-shell .pro-balance>span,
 html[data-zomorod-layout="neon"] .pro-shell .pro-balance p,
@@ -199,36 +204,70 @@ html[data-zomorod-layout="neon"] .pro-shell .pro-connect-steps b{
   color:var(--foreground);
   border:1px solid var(--border);
 }
+html[data-zomorod-layout="neon"] .pro-shell .pro-range-control .ios-segmented-item.is-selected{
+  background:var(--primary);
+  color:var(--primary-foreground);
+  box-shadow:none;
+}
 @media (min-width:851px){
   html[data-zomorod-layout="neon"] .pro-shell .pro-dashboard-grid{
-    grid-template-columns:minmax(0,1.04fr) minmax(0,1.16fr);
-    grid-template-rows:auto auto auto auto auto 1fr;
+    grid-template-columns:minmax(0,1.32fr) minmax(0,0.88fr);
+    grid-template-rows:auto auto auto 1fr auto;
     gap:16px;
+    align-items:stretch;
   }
   html[data-zomorod-layout="neon"] .pro-shell .pro-overview{display:contents}
   html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-hero{
-    grid-column:1 / -1;
+    grid-column:1;
     grid-row:1;
-    min-height:176px;
-    padding:20px 24px;
+    padding:24px;
   }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-hero .pro-hero-body{padding-block:16px}
   html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-stat-grid{
-    grid-column:1 / -1;
-    grid-row:2;
-    gap:16px;
+    grid-column:2;
+    grid-row:1;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
   }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-connections{grid-column:1;grid-row:3 / 7;gap:16px}
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.treasury-traffic-card{grid-column:2;grid-row:3}
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-notice{grid-column:2;grid-row:4}
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-detail-card{grid-column:2;grid-row:5}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.treasury-traffic-card{
+    grid-column:1;
+    grid-row:2 / 5;
+    align-self:start;
+  }
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-devices-card{
+    grid-column:2;
+    grid-row:2;
+    align-self:start;
+  }
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-detail-card{
+    grid-column:2;
+    grid-row:3;
+    align-self:start;
+  }
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-notice{
+    grid-column:2;
+    grid-row:4;
+    align-self:start;
+  }
+  html[data-zomorod-layout="neon"] .pro-shell .pro-connections{
+    grid-column:1 / -1;
+    grid-row:5;
+    display:grid;
+    grid-template-columns:minmax(0,0.72fr) minmax(0,1.48fr);
+    gap:16px;
+    align-items:start;
+  }
+  html[data-zomorod-layout="neon"] .pro-shell .treasury-config-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  html[data-zomorod-layout="neon"] .pro-shell .treasury-server-icon{display:none}
 }
 
-/* ── ATLAS: Flat modular Swiss directory ───────────────────────────────── */
+/* ── ATLAS: Editorial Swiss dossier (4-col KPI ribbon, 360px sidebar + 1fr ledger) ── */
 html[data-zomorod-layout="atlas"] .pro-shell{
   background:var(--background);
 }
-html[data-zomorod-layout="atlas"] .pro-shell .ios-container{max-width:1080px}
+html[data-zomorod-layout="atlas"] .pro-shell .ios-container{max-width:1140px}
 html[data-zomorod-layout="atlas"] .pro-shell .pro-navigation{
   background:var(--card-solid);
   backdrop-filter:none;
@@ -254,6 +293,7 @@ html[data-zomorod-layout="atlas"] .pro-shell .pro-hero{
 }
 html[data-zomorod-layout="atlas"] .pro-shell .pro-hero::before,
 html[data-zomorod-layout="atlas"] .pro-shell .pro-hero::after{display:none}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-hero-meter{background:var(--muted);border-radius:4px;height:5px}
 html[data-zomorod-layout="atlas"] .pro-shell .pro-card-label,
 html[data-zomorod-layout="atlas"] .pro-shell .pro-balance>span,
 html[data-zomorod-layout="atlas"] .pro-shell .pro-balance p,
@@ -287,7 +327,7 @@ html[data-zomorod-layout="atlas"] .pro-shell .pro-orbit .treasury-orbit-center{
 html[data-zomorod-layout="atlas"] .pro-shell .pro-orbit strong{color:var(--foreground)}
 html[data-zomorod-layout="atlas"] .pro-shell .pro-orbit strong small,
 html[data-zomorod-layout="atlas"] .pro-shell .pro-orbit span{color:var(--muted-foreground)}
-html[data-zomorod-layout="atlas"] .pro-shell :is(.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-subscription-card,.pro-notice,.pro-refresh,.pro-config-search){
+html[data-zomorod-layout="atlas"] .pro-shell :is(.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-devices-card,.treasury-subscription-card,.pro-notice,.pro-refresh,.pro-config-search){
   border-radius:8px;
   box-shadow:none;
   background:var(--card-solid);
@@ -306,14 +346,30 @@ html[data-zomorod-layout="atlas"] .pro-shell .pro-stat{
   box-shadow:none;
   background:transparent;
   border-inline-end:1px solid var(--border);
+  border-bottom:1px solid var(--border);
   padding:16px;
-  gap:8px;
+  gap:6px;
 }
-html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:last-child{border-inline-end:0}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:nth-child(2n){border-inline-end:0}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:nth-last-child(-n+2){border-bottom:0}
 html[data-zomorod-layout="atlas"] .pro-shell .pro-stat-icon{
   border-radius:6px;
   background:var(--muted);
   color:var(--foreground);
+}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-usage-summary{
+  gap:0;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding-top:0;
+  overflow:hidden;
+}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-usage-metric{
+  border:0;
+  border-radius:0;
+  border-inline-end:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  background:var(--card-solid);
 }
 html[data-zomorod-layout="atlas"] .pro-shell .pro-connect-guide{
   border-top:2px solid var(--secondary);
@@ -362,8 +418,13 @@ html[data-zomorod-layout="atlas"] .pro-shell .treasury-config-card{
   min-height:68px;
 }
 html[data-zomorod-layout="atlas"] .pro-shell .treasury-config-card:last-child{border-bottom:0}
-html[data-zomorod-layout="atlas"] .pro-shell :is(.treasury-server-icon,.treasury-link-action,.pro-protocol-filters button,.treasury-copy-all){
+html[data-zomorod-layout="atlas"] .pro-shell :is(.treasury-server-icon,.treasury-link-action,.pro-protocol-filters button,.treasury-copy-all,.pro-range-control,.pro-range-control .ios-segmented-item,.pro-breakdown-tabs,.pro-breakdown-tabs button){
   border-radius:6px;
+  box-shadow:none;
+}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-range-control .ios-segmented-item.is-selected{
+  background:var(--foreground);
+  color:var(--background);
   box-shadow:none;
 }
 html[data-zomorod-layout="atlas"] .pro-shell .pro-protocol-filters button[aria-pressed=true]{
@@ -372,54 +433,83 @@ html[data-zomorod-layout="atlas"] .pro-shell .pro-protocol-filters button[aria-p
   border-color:var(--foreground);
 }
 html[data-zomorod-layout="atlas"] .pro-shell .pro-apps-section{border-top-width:1px}
+@media (min-width:640px){
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-usage-metric{border-bottom:0}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-usage-metric:last-child{border-inline-end:0}
+}
 @media (min-width:851px){
   html[data-zomorod-layout="atlas"] .pro-shell .pro-dashboard-grid{
     grid-template-columns:minmax(0,1fr);
-    gap:16px;
+    gap:20px;
   }
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview{display:contents}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-hero{
-    order:1;
-    padding:20px 24px;
-    min-height:172px;
-  }
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-hero .pro-hero-body{padding-block:16px}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-stat-grid{order:2}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-connections{
-    order:3;
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview{
     display:grid;
-    grid-template-columns:minmax(0,0.82fr) minmax(0,1.38fr);
-    gap:16px;
+    grid-template-columns:minmax(0,360px) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto 1fr;
+    gap:16px 20px;
     align-items:start;
   }
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.treasury-traffic-card{order:4}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-notice{order:5}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-detail-card{order:6}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-stat-grid{
+    grid-column:1 / -1;
+    grid-row:1;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-stat{border-bottom:0;border-inline-end:1px solid var(--border)}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:nth-child(2n){border-inline-end:1px solid var(--border)}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:last-child{border-inline-end:0}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-hero{
+    grid-column:1;
+    grid-row:2;
+    padding:20px;
+  }
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-hero-body{padding-block:16px}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-orbit{width:88px;height:88px;flex-basis:88px}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-balance>strong{font-size:28px}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-devices-card{grid-column:1;grid-row:3}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-detail-card{grid-column:1;grid-row:4}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-notice{grid-column:1;grid-row:5}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.treasury-traffic-card{
+    grid-column:2;
+    grid-row:2 / 6;
+  }
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-connections{
+    display:grid;
+    grid-template-columns:minmax(0,360px) minmax(0,1fr);
+    gap:20px;
+    align-items:start;
+  }
 }
 
-/* ── GLASS: Calm readable layered frosted material ─────────────────────── */
+/* ── GLASS: Calm readable layered frosted material (Hero+Stats | Chart above fold) ── */
 html[data-zomorod-layout="glass"] .pro-shell{
   background:
-    linear-gradient(160deg,color-mix(in srgb,var(--secondary) 9%,var(--background)),var(--background) 48%,color-mix(in srgb,var(--primary) 7%,var(--background)));
+    linear-gradient(145deg,color-mix(in srgb,var(--secondary) 14%,var(--background)),color-mix(in srgb,var(--background) 92%,var(--primary) 8%) 46%,color-mix(in srgb,var(--primary) 12%,var(--background)));
 }
-html[data-zomorod-layout="glass"] .pro-shell .ios-container{max-width:1180px}
+html.dark[data-zomorod-layout="glass"] .pro-shell{
+  background:
+    linear-gradient(145deg,color-mix(in srgb,var(--secondary) 22%,var(--background)),var(--background) 52%,color-mix(in srgb,var(--primary) 12%,var(--background)));
+}
+html[data-zomorod-layout="glass"] .pro-shell .ios-container{max-width:1220px}
 html[data-zomorod-layout="glass"] .pro-shell .pro-navigation{
   background:var(--card-solid);
-  border-bottom:1px solid var(--border);
+  border-bottom:1px solid color-mix(in srgb,var(--foreground) 10%,var(--border));
   box-shadow:var(--shadow);
 }
-html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-notice){
+html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-devices-card,.pro-notice){
   background:var(--card-solid);
-  border:1px solid var(--border);
+  border:1px solid color-mix(in srgb,var(--foreground) 10%,var(--border));
   border-radius:20px;
-  box-shadow:var(--shadow),inset 0 1px 0 color-mix(in srgb,var(--foreground) 8%,transparent);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.45);
+}
+html.dark[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-devices-card,.pro-notice){
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.10);
 }
 html[data-zomorod-layout="glass"] .pro-shell .pro-hero{
   border-radius:28px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--secondary) 26%,#0c1215),color-mix(in srgb,var(--secondary) 16%,#0b1013));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--secondary) 28%,#0c1215),color-mix(in srgb,var(--secondary) 16%,#0b1013));
   color:#fff;
-  border:1px solid color-mix(in srgb,var(--foreground) 14%,var(--border));
-  box-shadow:var(--shadow-raised),inset 0 1px 0 rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:var(--shadow-raised),inset 0 1px 0 rgba(255,255,255,.22);
 }
 html[data-zomorod-layout="glass"] .pro-shell .pro-hero::before,
 html[data-zomorod-layout="glass"] .pro-shell .pro-hero::after{display:none}
@@ -470,13 +560,13 @@ html[data-zomorod-layout="glass"] .pro-shell .treasury-subscription-card .treasu
   border-color:var(--success);
   color:#fff;
 }
-html[data-zomorod-layout="glass"] .pro-shell .treasury-config-card{
+html[data-zomorod-layout="glass"] .pro-shell :is(.treasury-config-card,.pro-usage-metric,.pro-devices-activity,.pro-devices-unavailable,.pro-device-row){
   border-radius:14px;
   border:1px solid var(--border);
   background:var(--card-solid);
   box-shadow:none;
-  padding:12px 14px;
 }
+html[data-zomorod-layout="glass"] .pro-shell .treasury-config-card{padding:12px 14px}
 html[data-zomorod-layout="glass"] .pro-shell .treasury-config-grid{gap:8px}
 html[data-zomorod-layout="glass"] .pro-shell :is(.pro-config-search,.pro-refresh,.treasury-link-action,.pro-connect-button,.pro-protocol-filters button,.treasury-copy-all){
   border-radius:10px;
@@ -488,23 +578,55 @@ html[data-zomorod-layout="glass"] .pro-shell .pro-protocol-filters button[aria-p
 }
 @media (min-width:851px){
   html[data-zomorod-layout="glass"] .pro-shell .pro-dashboard-grid{
-    grid-template-columns:minmax(0,0.96fr) minmax(0,1.18fr);
-    gap:24px;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+    grid-template-rows:auto auto auto auto auto 1fr;
+    gap:20px;
+    align-items:start;
   }
-  html[data-zomorod-layout="glass"] .pro-shell .pro-connections{order:-1}
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview{display:contents}
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-hero{
+    grid-column:1;
+    grid-row:1;
+  }
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-stat-grid{
+    grid-column:1;
+    grid-row:2;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.treasury-traffic-card{
+    grid-column:2;
+    grid-row:1 / 3;
+  }
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-devices-card{
+    grid-column:1;
+    grid-row:3;
+  }
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-detail-card{
+    grid-column:1;
+    grid-row:4;
+  }
+  html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-notice{
+    grid-column:1;
+    grid-row:5;
+  }
+  html[data-zomorod-layout="glass"] .pro-shell .pro-connections{
+    grid-column:2;
+    grid-row:3 / 7;
+    gap:20px;
+  }
 }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-notice,.pro-navigation){
-    background:color-mix(in srgb,var(--card-solid) 78%,transparent);
-    backdrop-filter:blur(18px) saturate(125%);
-    -webkit-backdrop-filter:blur(18px) saturate(125%);
+  html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-devices-card,.pro-notice,.pro-navigation){
+    background:color-mix(in srgb,var(--card-solid) 68%,transparent);
+    backdrop-filter:blur(22px) saturate(140%);
+    -webkit-backdrop-filter:blur(22px) saturate(140%);
   }
-  html[data-zomorod-layout="glass"] .pro-shell :is(.treasury-subscription-card,.treasury-config-card){
-    background:color-mix(in srgb,var(--card-solid) 66%,transparent);
+  html[data-zomorod-layout="glass"] .pro-shell :is(.treasury-subscription-card,.treasury-config-card,.pro-usage-metric,.pro-devices-activity,.pro-devices-unavailable,.pro-device-row){
+    background:color-mix(in srgb,var(--card-solid) 54%,transparent);
   }
 }
 @media (prefers-reduced-transparency:reduce){
-  html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-subscription-card,.treasury-config-card,.pro-notice,.pro-navigation){
+  html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.pro-devices-card,.treasury-subscription-card,.treasury-config-card,.pro-usage-metric,.pro-devices-activity,.pro-devices-unavailable,.pro-device-row,.pro-notice,.pro-navigation){
     background:var(--card-solid);
     backdrop-filter:none;
     -webkit-backdrop-filter:none;
@@ -512,10 +634,10 @@ html[data-zomorod-layout="glass"] .pro-shell .pro-protocol-filters button[aria-p
 }
 @media (max-width:400px){
   html[data-zomorod-layout] .pro-shell .treasury-link-action{min-width:36px;min-height:44px}
-  html[data-zomorod-layout] .pro-shell .pro-stat{padding:12px 8px}
-  html[data-zomorod-layout] .pro-shell .pro-stat strong{font-size:14px}
-  html[data-zomorod-layout="neon"] .pro-shell :is(.treasury-links-section,.pro-connect-guide){padding:16px}
-  html[data-zomorod-layout="atlas"] .pro-shell :is(.treasury-links-section,.pro-connect-guide){padding:16px}
+  html[data-zomorod-layout] .pro-shell .pro-stat{padding:12px}
+  html[data-zomorod-layout] .pro-shell .pro-stat strong{font-size:15px}
+  html[data-zomorod-layout="neon"] .pro-shell :is(.treasury-links-section,.pro-connect-guide,.pro-devices-card){padding:16px}
+  html[data-zomorod-layout="atlas"] .pro-shell :is(.treasury-links-section,.pro-connect-guide,.pro-devices-card){padding:16px}
   html[data-zomorod-layout="glass"] .pro-shell .treasury-config-card{border-radius:12px}
 }
 `;
@@ -880,7 +1002,7 @@ html[data-zomorod-layout="glass"] .pro-shell .pro-protocol-filters button[aria-p
       return await early;
     }
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
+    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch(`${window.location.origin}${basePath()}/raw`, {
         headers: { Accept: 'application/json' },

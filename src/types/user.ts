@@ -29,6 +29,13 @@ export interface NextPlan {
   add_remaining_traffic: boolean;
 }
 
+export interface RegisteredDevice {
+  id: string;
+  label: string;
+  platform?: string;
+  last_seen?: string | null;
+}
+
 export interface UserInfo {
   proxy_settings: ProxySettings;
   expire: string | null;
@@ -46,6 +53,8 @@ export interface UserInfo {
   created_at: string;
   edit_at: string | null;
   online_at: string | null;
+  /** Optional privacy-minimized registered devices when exposed by an authoritative backend. */
+  devices?: RegisteredDevice[] | null;
 }
 
 export interface InfoHeaders {

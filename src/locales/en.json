@@ -33,11 +33,43 @@
   },
   "usage": {
     "title": "Usage Statistics",
+    "subtitle": "Traffic history and interval breakdown",
     "dataPoints": "Total Data Points",
     "error": "Error loading chart data",
     "recentActivity": "Recent Activity",
     "totalUsage": "Total Usage",
-    "noDataInRange": "No data for the selected range"
+    "noDataInRange": "No data for the selected range",
+    "detailedTotals": "Detailed usage totals",
+    "periodTotal": "Selected period",
+    "averagePerPeriod": "Active average",
+    "peakUsage": "Peak interval",
+    "activePeriods": "Active intervals",
+    "breakdownTitle": "Detailed breakdown",
+    "byPeriod": "By interval",
+    "byNode": "By node",
+    "nodeLabel": "Node {{id}}",
+    "currentCycle": "Current cycle",
+    "previousCycles": "Prior cycles",
+    "allTimeLabel": "All-time cumulative",
+    "resetStrategy": "Quota reset",
+    "reset": {
+      "no_reset": "No automatic reset",
+      "day": "Resets daily",
+      "week": "Resets weekly",
+      "month": "Resets monthly",
+      "year": "Resets yearly"
+    }
+  },
+  "devices": {
+    "title": "Devices and sessions",
+    "subtitle": "Authoritative subscription status",
+    "accountActivity": "Last account activity",
+    "registeredCount": "{{count}} registered",
+    "registeredLabel": "Registered devices",
+    "registeredTag": "Registered",
+    "unavailableBadge": "Not reported",
+    "unavailableTitle": "Per-device session list unavailable",
+    "unavailableBody": "This PasarGuard subscription endpoint reports account-level activity time only and does not provide individual connected devices or live VPN sessions."
   },
   "common": {
     "loading": "Loading...",
@@ -150,6 +182,7 @@
     "stale": "Could not refresh. Showing previously received information.",
     "unavailable": "This subscription could not be loaded. Check your connection and subscription link.",
     "startsOnUse": "Starts on first connection",
+    "createdAt": "Account created",
     "nextPlan": "Next plan",
     "appsDescription": "Choose the right app for your device",
     "connectionCount": "{{count}} configurations in this subscription",
