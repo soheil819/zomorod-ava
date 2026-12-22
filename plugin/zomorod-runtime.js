@@ -4,6 +4,68 @@
   const PREFIX = 'x-zomorod-';
   const SUPPORT_ID = 'zomorod-support-link';
   const THEME_STYLE_ID = 'zomorod-theme-style';
+  const LAYOUT_STYLE_ID = 'zomorod-layout-style';
+  const THEME_LAYOUTS = ['original', 'neon', 'atlas', 'glass'];
+  const normalizeLayout = value => THEME_LAYOUTS.includes(value) ? value : 'original';
+  // Layout styles deliberately never write color tokens. The existing scoped
+  // palette engine below remains the single source of all brand colors.
+  const LAYOUT_CSS = `
+html[data-zomorod-layout="neon"] .pro-shell .ios-container{max-width:1320px}
+html[data-zomorod-layout="neon"] .pro-shell{background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 5%,var(--background)),var(--background) 32%)}
+html[data-zomorod-layout="neon"] .pro-shell :is(.pro-hero,.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card,.treasury-subscription-card,.pro-notice){border-radius:8px;box-shadow:none}
+html[data-zomorod-layout="neon"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card){border-color:color-mix(in srgb,var(--primary) 28%,var(--border));background:var(--card-solid)}
+html[data-zomorod-layout="neon"] .pro-shell .pro-hero{border-color:var(--primary);border-inline-start-width:4px;box-shadow:0 0 20px color-mix(in srgb,var(--primary) 12%,transparent)}
+html[data-zomorod-layout="neon"] .pro-shell .pro-navigation{border-bottom:2px solid color-mix(in srgb,var(--primary) 45%,var(--border))}
+html[data-zomorod-layout="neon"] .pro-shell :is(.pro-refresh,.pro-stat-icon,.treasury-link-action,.pro-config-search,.treasury-server-icon){border-radius:6px}
+html[data-zomorod-layout="neon"] .pro-shell :is(.pro-overview,.pro-connections){gap:14px}
+html[data-zomorod-layout="neon"] .pro-shell .pro-dashboard-grid{gap:16px}
+html[data-zomorod-layout="neon"] .pro-shell .pro-stat strong{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+html[data-zomorod-layout="neon"] .pro-shell .pro-hero::before,html[data-zomorod-layout="neon"] .pro-shell .pro-hero::after{display:none}
+html[data-zomorod-layout="atlas"] .pro-shell .ios-container{max-width:1120px}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-navigation{background:var(--card-solid);backdrop-filter:none;box-shadow:none}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-hero{border-radius:12px;background:color-mix(in srgb,var(--secondary) 38%,#0b1114);box-shadow:none;border:1px solid var(--border)}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-hero::before,html[data-zomorod-layout="atlas"] .pro-shell .pro-hero::after{display:none}
+html[data-zomorod-layout="atlas"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card,.treasury-subscription-card,.pro-notice){border-radius:12px;box-shadow:none}
+html[data-zomorod-layout="atlas"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card){background:var(--card-solid);border-color:var(--border)}
+html[data-zomorod-layout="atlas"] .pro-shell .treasury-config-card{border:0;border-bottom:1px solid var(--border);border-radius:0;padding-inline:4px}
+html[data-zomorod-layout="atlas"] .pro-shell .treasury-config-card:last-child{border-bottom:0}
+html[data-zomorod-layout="atlas"] .pro-shell .treasury-config-grid{gap:0}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-stat-icon{border-radius:6px}
+html[data-zomorod-layout="atlas"] .pro-shell .pro-page-heading h1{letter-spacing:normal}
+html[data-zomorod-layout="glass"] .pro-shell{background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--primary) 16%,transparent),transparent 40rem),radial-gradient(ellipse at 95% 40%,color-mix(in srgb,var(--secondary) 22%,transparent),transparent 42rem),var(--background)}
+html[data-zomorod-layout="glass"] .pro-shell .ios-container{max-width:1160px}
+html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card,.pro-notice){background:var(--card-solid);border:1px solid color-mix(in srgb,var(--primary) 16%,var(--border));border-radius:24px;box-shadow:var(--shadow)}
+html[data-zomorod-layout="glass"] .pro-shell .pro-hero{border-radius:30px;background:linear-gradient(125deg,color-mix(in srgb,var(--secondary) 38%,#0b1114),color-mix(in srgb,var(--primary) 18%,#0b1114));border:1px solid color-mix(in srgb,var(--primary) 48%,var(--border));box-shadow:var(--shadow-raised)}
+html[data-zomorod-layout="glass"] .pro-shell :is(.treasury-subscription-card,.pro-config-search,.pro-refresh,.treasury-link-action){border-radius:18px}
+html[data-zomorod-layout="glass"] .pro-shell .pro-navigation{background:var(--card-solid);border-color:var(--border)}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card,.pro-notice,.pro-navigation){background:color-mix(in srgb,var(--card-solid) 88%,transparent);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%)}
+}
+@media (prefers-reduced-transparency:reduce){
+  html[data-zomorod-layout="glass"] .pro-shell :is(.pro-stat,.treasury-traffic-card,.treasury-links-section,.pro-connect-guide,.pro-detail-card,.treasury-config-card,.pro-notice,.pro-navigation){background:var(--card-solid);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (max-width:400px){
+  html[data-zomorod-layout] .pro-shell .treasury-link-action{min-width:36px;min-height:44px}
+  html[data-zomorod-layout="neon"] .pro-shell .treasury-links-section{padding:14px}
+  html[data-zomorod-layout="glass"] .pro-shell .treasury-config-card{border-radius:16px}
+}
+`;
+  const applyLayout = config => {
+    const layout = normalizeLayout(config?.themeLayout);
+    const root = document.documentElement;
+    if (layout === 'original') {
+      root.removeAttribute('data-zomorod-layout');
+      document.getElementById(LAYOUT_STYLE_ID)?.remove();
+      return;
+    }
+    root.setAttribute('data-zomorod-layout', layout);
+    if (!document.getElementById(LAYOUT_STYLE_ID)) {
+      const style = document.createElement('style');
+      style.id = LAYOUT_STYLE_ID;
+      style.textContent = LAYOUT_CSS;
+      document.head.appendChild(style);
+    }
+  };
   const THEME_DEFAULTS = { primary: '#C9992D', secondary: '#064C38' };
   const DEFAULTS = {
     storeName: 'زمرد',
@@ -16,6 +78,7 @@
     announcementMode: 'always',
     announcementTimes: '',
     announcementDuration: 60,
+    themeLayout: "original",
     themePrimary: THEME_DEFAULTS.primary,
     themeSecondary: THEME_DEFAULTS.secondary,
   };
@@ -331,6 +394,7 @@
       announcementMode: header(headers, 'announcement-mode') === 'scheduled' ? 'scheduled' : 'always',
       announcementTimes: header(headers, 'announcement-times'),
       announcementDuration: Math.max(1, Math.min(1440, Number(header(headers, 'announcement-duration')) || DEFAULTS.announcementDuration)),
+      themeLayout: normalizeLayout(header(headers, 'theme-layout')),
       themePrimary: normalizeHex(header(headers, 'theme-primary'), DEFAULTS.themePrimary),
       themeSecondary: normalizeHex(header(headers, 'theme-secondary'), DEFAULTS.themeSecondary),
     };
@@ -501,6 +565,7 @@
     document.querySelectorAll('.zomorod-special-announcement').forEach((node) => node.classList.remove('zomorod-special-announcement'));
     document.getElementById(SUPPORT_ID)?.remove();
     document.getElementById(THEME_STYLE_ID)?.remove();
+    applyLayout(DEFAULTS);
     document.documentElement.removeAttribute('data-zomorod');
   };
 
@@ -520,6 +585,7 @@
     try {
       const config = state.config;
       applyTheme(config);
+      applyLayout(config);
       updateBrand(config.storeName);
       applySupport(config.supportId);
       applyConnections(config);

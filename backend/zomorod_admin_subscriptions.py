@@ -93,6 +93,8 @@ VAR_ANNOUNCEMENT_TIMES = "ZOMOROD_ANNOUNCEMENT_TIMES"
 VAR_ANNOUNCEMENT_DURATION = "ZOMOROD_ANNOUNCEMENT_DURATION"
 VAR_THEME_PRIMARY = "ZOMOROD_THEME_PRIMARY"
 VAR_THEME_SECONDARY = "ZOMOROD_THEME_SECONDARY"
+VAR_THEME_LAYOUT = "ZOMOROD_THEME_LAYOUT"
+THEME_LAYOUTS = {"original", "neon", "atlas", "glass"}
 ZOMOROD_VARIABLE_KEYS = {
     VAR_STORE_NAME,
     VAR_SUPPORT_ID,
@@ -106,10 +108,11 @@ ZOMOROD_VARIABLE_KEYS = {
     VAR_ANNOUNCEMENT_DURATION,
     VAR_THEME_PRIMARY,
     VAR_THEME_SECONDARY,
+    VAR_THEME_LAYOUT,
 }
 
-ZOMOROD_PROFILE_VARIABLE_KEYS = ZOMOROD_VARIABLE_KEYS - {VAR_THEME_PRIMARY, VAR_THEME_SECONDARY}
-ZOMOROD_THEME_VARIABLE_KEYS = {VAR_THEME_PRIMARY, VAR_THEME_SECONDARY}
+ZOMOROD_PROFILE_VARIABLE_KEYS = ZOMOROD_VARIABLE_KEYS - {VAR_THEME_PRIMARY, VAR_THEME_SECONDARY, VAR_THEME_LAYOUT}
+ZOMOROD_THEME_VARIABLE_KEYS = {VAR_THEME_PRIMARY, VAR_THEME_SECONDARY, VAR_THEME_LAYOUT}
 
 PROFILE_DEFAULTS = {
     "show_configs": True,
@@ -122,6 +125,7 @@ PROFILE_DEFAULTS = {
     "announcement_duration": 60,
     "theme_primary": "#C9992D",
     "theme_secondary": "#064C38",
+    "theme_layout": "original",
 }
 
 
@@ -146,11 +150,13 @@ class AdminProfileUpdate(BaseModel):
     announcement_duration: int = Field(default=60, ge=1, le=1440)
     theme_primary: str = Field(default=PROFILE_DEFAULTS["theme_primary"], pattern=r"^#[0-9A-Fa-f]{6}$")
     theme_secondary: str = Field(default=PROFILE_DEFAULTS["theme_secondary"], pattern=r"^#[0-9A-Fa-f]{6}$")
+    theme_layout: Literal["original", "neon", "atlas", "glass"] | None = None
 
 
 class AppearanceUpdate(BaseModel):
     theme_primary: str = Field(default=PROFILE_DEFAULTS["theme_primary"], pattern=r"^#[0-9A-Fa-f]{6}$")
     theme_secondary: str = Field(default=PROFILE_DEFAULTS["theme_secondary"], pattern=r"^#[0-9A-Fa-f]{6}$")
+    theme_layout: Literal["original", "neon", "atlas", "glass"] | None = None
 
 
 class AdminBrandingUpdate(BaseModel):
@@ -391,6 +397,10 @@ def _normalize_theme_color(value: object, fallback: str) -> str:
     return text if re.fullmatch(r"#[0-9A-F]{6}", text) else fallback
 
 
+def _normalize_theme_layout(value: object) -> str:
+    return value if isinstance(value, str) and value in THEME_LAYOUTS else "original"
+
+
 def _profile_from_admin(admin: Admin) -> dict:
     variables = _custom_variable_map(admin)
     try:
@@ -419,6 +429,7 @@ def _profile_from_admin(admin: Admin) -> dict:
         "theme_primary": _normalize_theme_color(
             variables.get(VAR_THEME_PRIMARY), PROFILE_DEFAULTS["theme_primary"]
         ),
+        "theme_layout": _normalize_theme_layout(variables.get(VAR_THEME_LAYOUT)),
         "theme_secondary": _normalize_theme_color(
             variables.get(VAR_THEME_SECONDARY), PROFILE_DEFAULTS["theme_secondary"]
         ),
@@ -501,6 +512,11 @@ def _profile_payload(admin: Admin, *, is_owner: bool = False, user_count: int | 
 async def _save_full_profile(db: AsyncSession, admin: Admin, model: AdminProfileUpdate) -> None:
     normalized_support_id, _ = _normalize_support_id(model.support_id)
     variables = _profile_variables(model, normalized_support_id)
+    # Old clients omit the layout field; keep the saved style.
+    if model.theme_layout is not None:
+        variables[VAR_THEME_LAYOUT] = model.theme_layout
+    elif VAR_THEME_LAYOUT in _custom_variable_map(admin):
+        variables[VAR_THEME_LAYOUT] = _normalize_theme_layout(_custom_variable_map(admin)[VAR_THEME_LAYOUT])
     preserved: list[dict] = []
     for item in admin.custom_variables or []:
         if isinstance(item, dict):
@@ -529,7 +545,7 @@ async def _save_appearance(db: AsyncSession, admin: Admin, model: AppearanceUpda
         else:
             key = str(getattr(item, "key", "") or "")
             value = str(getattr(item, "value", "") or "")
-        if key and key.upper() not in {VAR_THEME_PRIMARY, VAR_THEME_SECONDARY}:
+        if key and key.upper() not in ({VAR_THEME_PRIMARY, VAR_THEME_SECONDARY} | ({VAR_THEME_LAYOUT} if model.theme_layout is not None else set())):
             preserved.append({"key": key, "value": value})
 
     preserved.extend(
@@ -538,6 +554,8 @@ async def _save_appearance(db: AsyncSession, admin: Admin, model: AppearanceUpda
             {"key": VAR_THEME_SECONDARY, "value": model.theme_secondary.upper()},
         ]
     )
+    if model.theme_layout is not None:
+        preserved.append({"key": VAR_THEME_LAYOUT, "value": model.theme_layout})
     admin.custom_variables = preserved
     await db.commit()
     await db.refresh(admin)
@@ -599,6 +617,7 @@ def _theme_headers(admin: Admin) -> dict[str, str]:
     return {
         "x-zomorod-theme-primary": profile["theme_primary"],
         "x-zomorod-theme-secondary": profile["theme_secondary"],
+        "x-zomorod-theme-layout": profile["theme_layout"],
     }
 
 

@@ -10,6 +10,8 @@
   const NAV_ID = 'zomorod-special-nav';
   const ROOT_ID = 'zomorod-special-root';
   const OUTLET_MARK = 'data-zomorod-prev-display';
+  const THEME_LAYOUTS = ['original', 'neon', 'atlas', 'glass'];
+  const normalizeLayout = value => THEME_LAYOUTS.includes(value) ? value : 'original';
   const THEME_DEFAULTS = { primary: '#C9992D', secondary: '#064C38' };
 
   let active = false;
@@ -94,6 +96,7 @@
     announcementMode: 'always',
     announcementTimes: '',
     announcementDuration: 60,
+    themeLayout: "original",
     themePrimary: THEME_DEFAULTS.primary,
     themeSecondary: THEME_DEFAULTS.secondary,
   };
@@ -211,6 +214,17 @@
     #${ROOT_ID} .z-appearance-reset{border:1px solid hsl(var(--border));border-radius:.72rem;padding:.6rem .78rem;color:hsl(var(--foreground));background:hsl(var(--background));font:inherit;font-size:.68rem;font-weight:760;cursor:pointer}
     #${ROOT_ID} .z-appearance-apply:disabled,#${ROOT_ID} .z-appearance-reset:disabled{opacity:.55;cursor:wait}
     #${ROOT_ID} .z-appearance-status{font-size:.66rem;color:hsl(var(--muted-foreground))}#${ROOT_ID} .z-appearance-status.ok{color:#059669}#${ROOT_ID} .z-appearance-status.err{color:#dc2626}
+    #${ROOT_ID} .z-layout-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+    #${ROOT_ID} .z-layout-options .z-preset{justify-content:center;min-height:44px}
+    #${ROOT_ID} .z-layout-options [aria-pressed=true]{border:2px solid hsl(var(--ring));font-weight:850}
+    #${ROOT_ID} .z-theme-preview[data-layout="neon"]{border:2px solid var(--z-preview-primary);border-radius:8px;box-shadow:0 0 16px color-mix(in srgb,var(--z-preview-primary) 22%,transparent)}
+    #${ROOT_ID} .z-theme-preview[data-layout="neon"] .z-preview-hero,#${ROOT_ID} .z-theme-preview[data-layout="neon"] .z-preview-card{border:1px solid var(--z-preview-primary);border-radius:6px}
+    #${ROOT_ID} .z-theme-preview[data-layout="atlas"]{border-radius:12px;box-shadow:none;background:color-mix(in srgb,var(--z-preview-secondary) 8%,hsl(var(--background)))}
+    #${ROOT_ID} .z-theme-preview[data-layout="atlas"] .z-preview-hero{background:var(--z-preview-secondary);border-radius:10px;box-shadow:none}
+    #${ROOT_ID} .z-theme-preview[data-layout="atlas"] .z-preview-card{border-radius:6px;box-shadow:none}
+    #${ROOT_ID} .z-theme-preview[data-layout="glass"]{border-radius:24px;background:linear-gradient(130deg,color-mix(in srgb,var(--z-preview-primary) 16%,hsl(var(--background))),color-mix(in srgb,var(--z-preview-secondary) 30%,hsl(var(--background))))}
+    #${ROOT_ID} .z-theme-preview[data-layout="glass"] .z-preview-hero,#${ROOT_ID} .z-theme-preview[data-layout="glass"] .z-preview-card{border-radius:18px;backdrop-filter:blur(16px);box-shadow:0 8px 20px color-mix(in srgb,var(--z-preview-secondary) 18%,transparent)}
+    @media(max-width:480px){#${ROOT_ID} .z-layout-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:760px){#${ROOT_ID} .z-color-grid{grid-template-columns:1fr}#${ROOT_ID} .z-color-plane{height:150px}#${ROOT_ID} .z-theme-preview{min-height:190px}#${ROOT_ID} .z-preview-hero{grid-template-columns:minmax(0,1fr) 70px}#${ROOT_ID} .z-preview-orbit{width:62px;height:62px}}
     @media(max-width:900px){#${ROOT_ID} .z-admin-card{grid-template-columns:1fr 1fr}#${ROOT_ID} .z-admin-meta,#${ROOT_ID} .z-admin-card .z-admin-save{grid-column:1/-1}}
     #${ROOT_ID} .z-update-card{border-color:rgba(184,134,11,.26);background:linear-gradient(135deg,rgba(16,185,129,.055),rgba(184,134,11,.075))}
@@ -377,6 +391,7 @@
       announcementMode: getHeader(headers, 'announcement-mode') === 'scheduled' ? 'scheduled' : 'always',
       announcementTimes: getHeader(headers, 'announcement-times'),
       announcementDuration: Number(getHeader(headers, 'announcement-duration')) || defaults.announcementDuration,
+      themeLayout: normalizeLayout(getHeader(headers, 'theme-layout')),
       themePrimary: normalizeHex(getHeader(headers, 'theme-primary'), defaults.themePrimary),
       themeSecondary: normalizeHex(getHeader(headers, 'theme-secondary'), defaults.themeSecondary),
       announce: subscription.announce || '',
@@ -388,7 +403,7 @@
     };
     const scoped = extractReseller(profilePayload);
     if (!profilePayload?.has_overrides) {
-      return { ...legacy, themePrimary: scoped.themePrimary, themeSecondary: scoped.themeSecondary };
+      return { ...legacy, themePrimary: scoped.themePrimary, themeSecondary: scoped.themeSecondary, themeLayout: scoped.themeLayout };
     }
     return {
       ...legacy,
@@ -402,6 +417,7 @@
       announcementMode: scoped.announcementMode,
       announcementTimes: scoped.announcementTimes,
       announcementDuration: scoped.announcementDuration,
+      themeLayout: scoped.themeLayout,
       themePrimary: scoped.themePrimary,
       themeSecondary: scoped.themeSecondary,
     };
@@ -420,6 +436,7 @@
       announcementMode: profile.announcement_mode === 'scheduled' ? 'scheduled' : 'always',
       announcementTimes: profile.announcement_times || '',
       announcementDuration: Number(profile.announcement_duration) || defaults.announcementDuration,
+      themeLayout: normalizeLayout(profile.theme_layout),
       themePrimary: normalizeHex(profile.theme_primary, defaults.themePrimary),
       themeSecondary: normalizeHex(profile.theme_secondary, defaults.themeSecondary),
       announce: '',
@@ -744,6 +761,7 @@
   }
 
   let themePickerState = {};
+  let themeLayout = "original";
 
   function colorPickerMarkup(key, label, note, color) {
     const safe = normalizeHex(color, key === 'primary' ? defaults.themePrimary : defaults.themeSecondary);
@@ -761,6 +779,7 @@
   }
 
   function appearanceSection(cfg) {
+    const layout = normalizeLayout(cfg.themeLayout);
     const primary = normalizeHex(cfg.themePrimary, defaults.themePrimary);
     const secondary = normalizeHex(cfg.themeSecondary, defaults.themeSecondary);
     const presets = THEME_PRESETS.map((preset) => `
@@ -771,7 +790,7 @@
     return `
       <section class="z-card z-appearance-card">
         <div class="z-card-head"><div><h3 class="z-card-title"><span class="z-card-icon">${icons.palette}</span>استودیوی ظاهر و رنگ‌بندی</h3><div class="z-card-note">دو رنگ برند، کل هویت تمپلیت را می‌سازند: Hero، کارت‌ها، سطوح شیشه‌ای، نور محیط، Border، دکمه‌ها و حالت روشن/تیره به‌صورت هماهنگ تغییر می‌کنند؛ رنگ‌های معنایی مثل خطا و موفقیت مستقل می‌مانند.</div></div><span class="z-native">THEME STUDIO</span></div>
-        <div id="z-theme-preview" class="z-theme-preview" style="--z-preview-primary:${primary};--z-preview-secondary:${secondary}">
+        <div id="z-theme-preview" class="z-theme-preview" data-layout="${layout}" style="--z-preview-primary:${primary};--z-preview-secondary:${secondary}">
           <div class="z-preview-nav">
             <div class="z-theme-preview-main"><span class="z-theme-preview-logo"></span><div class="z-theme-preview-text"><strong>پیش‌نمایش زنده تمپلیت</strong><span>قبل از ذخیره، ترکیب رنگ و عمق بصری را همین‌جا ببینید.</span></div></div>
             <button class="z-theme-preview-btn" type="button" tabindex="-1">اتصال سریع</button>
@@ -781,6 +800,10 @@
             <div class="z-preview-orbit"><strong>72%</strong></div>
           </div>
           <div class="z-preview-cards"><span class="z-preview-card"></span><span class="z-preview-card"></span><span class="z-preview-card"></span></div>
+        </div>
+        <div class="z-preset-wrap">
+          <div class="z-preset-title"><span>سبک چیدمان</span><span>مستقل از رنگ‌بندی</span></div>
+          <div class="z-layout-options" role="group" aria-label="سبک چیدمان">${[['original','زمرد اصلی'],['neon','Neon'],['atlas','Atlas'],['glass','Glass']].map(([id,label]) => `<button type="button" class="z-preset" data-layout-choice="${id}" aria-pressed="${layout === id}">${label}</button>`).join('')}</div>
         </div>
         <div class="z-preset-wrap">
           <div class="z-preset-title"><span>پالت‌های آماده حرفه‌ای</span><span>برای شروع سریع</span></div>
@@ -801,7 +824,7 @@
     const primary = normalizeHex(themePickerState.primary?.hex, '');
     const secondary = normalizeHex(themePickerState.secondary?.hex, '');
     if (!primary || !secondary) throw new Error('رنگ باید با فرمت HEX کامل مثل #C9992D باشد');
-    return { primary, secondary };
+    return { primary, secondary, layout: themeLayout };
   }
 
   function paintThemePicker(root, key) {
@@ -825,6 +848,14 @@
   function bindAppearance(root, cfg) {
     if (!root) return;
     themePickerState = {};
+    themeLayout = normalizeLayout(cfg.themeLayout);
+    root.querySelectorAll('[data-layout-choice]').forEach(button => button.addEventListener('click', () => {
+      themeLayout = normalizeLayout(button.getAttribute('data-layout-choice'));
+      root.querySelector('#z-theme-preview')?.setAttribute('data-layout', themeLayout);
+      root.querySelectorAll('[data-layout-choice]').forEach(item => item.setAttribute('aria-pressed', String(item.getAttribute('data-layout-choice') === themeLayout)));
+      const status = root.querySelector('#z-appearance-status');
+      if (status) { status.className = 'z-appearance-status'; status.textContent = 'سبک جدید فقط در پیش‌نمایش است؛ برای ثبت، ذخیره و اعمال تم را بزنید.'; }
+    }));
     ['primary', 'secondary'].forEach((key) => {
       const fallback = key === 'primary' ? defaults.themePrimary : defaults.themeSecondary;
       const initial = normalizeHex(key === 'primary' ? cfg.themePrimary : cfg.themeSecondary, fallback);
@@ -935,10 +966,10 @@
     try {
       const updated = await api('/api/zomorod/appearance', {
         method: 'PUT',
-        body: JSON.stringify({ theme_primary: primary, theme_secondary: secondary }),
+        body: JSON.stringify({ theme_primary: primary, theme_secondary: secondary, theme_layout: themeLayout }),
       });
       cachedProfile = updated;
-      if (status) { status.className = 'z-appearance-status ok'; status.textContent = reset ? 'رنگ‌های پیش‌فرض بازگردانده شدند ✓' : 'رنگ‌ها ذخیره و روی تمپلیت کاربران اعمال شدند ✓'; }
+      if (status) { status.className = 'z-appearance-status ok'; status.textContent = reset ? 'رنگ‌های پیش‌فرض بازگردانده شدند ✓' : 'سبک و رنگ‌ها ذخیره و روی تمپلیت کاربران اعمال شدند ✓'; }
       return updated;
     } catch (error) {
       if (status) { status.className = 'z-appearance-status err'; status.textContent = `خطا: ${error?.name === 'AbortError' ? 'timeout' : (error?.message || error)}`; }
@@ -1116,13 +1147,14 @@
         announcement_duration: Math.max(1, Math.min(1440, Number(value('z-ann-duration')) || 60)),
         theme_primary: themeFormValues().primary,
         theme_secondary: themeFormValues().secondary,
+        theme_layout: themeFormValues().layout,
       };
 
       settings = await api('/api/settings');
       settings.subscription ||= {};
       const subscription = settings.subscription;
       const responseHeaders = { ...(subscription.response_headers || {}) };
-      ['enabled','store-name','store-name-b64','support-id-b64','show-configs','show-wireguard','show-ping','show-apps','show-announcement','announcement-mode','announcement-times','announcement-duration','theme-primary','theme-secondary'].forEach((key) => removeHeader(responseHeaders, key));
+      ['enabled','store-name','store-name-b64','support-id-b64','show-configs','show-wireguard','show-ping','show-apps','show-announcement','announcement-mode','announcement-times','announcement-duration','theme-primary','theme-secondary','theme-layout'].forEach((key) => removeHeader(responseHeaders, key));
       subscription.response_headers = responseHeaders;
       // Store/support are per-admin now; never keep a global support URL that leaks to every admin.
       subscription.support_url = '';
@@ -1175,6 +1207,7 @@
         announcement_duration: Math.max(1, Math.min(1440, Number(value('z-ann-duration')) || 60)),
         theme_primary: themeFormValues().primary,
         theme_secondary: themeFormValues().secondary,
+        theme_layout: themeFormValues().layout,
       };
       cachedProfile = await api('/api/zomorod/profile', { method: 'PUT', body: JSON.stringify(payload) });
       statusNode.className = 'z-status ok';

@@ -86,4 +86,61 @@ class CompatibilityTests(unittest.TestCase):
         self.assertTrue(report['contracts_ok'], report['checks'])
         self.assertEqual(report['tested_panel_version'], '5.6.0')
 
+
+class LayoutTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        class DB:
+            async def commit(self): pass
+            async def refresh(self, admin): pass
+        self.db = DB()
+        self.admin = types.SimpleNamespace(custom_variables=[
+            {'key':'ZOMOROD_THEME_PRIMARY','value':'#4EA7FF'},
+            {'key':'ZOMOROD_THEME_SECONDARY','value':'#0A3152'},
+            {'key':'ZOMOROD_THEME_LAYOUT','value':'glass'},
+            {'key':'UNRELATED','value':'keep'},
+        ])
+        self.ns = functions('backend/zomorod_admin_subscriptions.py', {
+            '_normalize_theme_layout','_save_appearance','_theme_headers',
+            '_overlay_headers','_has_theme_overrides',
+        }, {
+            'THEME_LAYOUTS':{'original','neon','atlas','glass'},
+            'VAR_THEME_PRIMARY':'ZOMOROD_THEME_PRIMARY',
+            'VAR_THEME_SECONDARY':'ZOMOROD_THEME_SECONDARY',
+            'VAR_THEME_LAYOUT':'ZOMOROD_THEME_LAYOUT',
+            'ZOMOROD_THEME_VARIABLE_KEYS':{'ZOMOROD_THEME_PRIMARY','ZOMOROD_THEME_SECONDARY','ZOMOROD_THEME_LAYOUT'},
+            '_custom_variable_map':lambda a:{i['key']:i['value'] for i in a.custom_variables},
+            '_has_profile_overrides':lambda a:False,
+            '_profile_from_admin':lambda a: {
+                'theme_primary': self.variables(a).get('ZOMOROD_THEME_PRIMARY','#C9992D'),
+                'theme_secondary': self.variables(a).get('ZOMOROD_THEME_SECONDARY','#064C38'),
+                'theme_layout': self.ns['_normalize_theme_layout'](self.variables(a).get('ZOMOROD_THEME_LAYOUT')),
+            },
+        })
+
+    @staticmethod
+    def variables(admin): return {i['key']:i['value'] for i in admin.custom_variables}
+
+    async def test_layout_save_preserves_current_colors_and_unrelated_metadata(self):
+        for layout in ('neon','atlas','glass','original'):
+            await self.ns['_save_appearance'](self.db,self.admin,types.SimpleNamespace(theme_primary='#4EA7FF',theme_secondary='#0A3152',theme_layout=layout))
+            values=self.variables(self.admin)
+            self.assertEqual(values['ZOMOROD_THEME_LAYOUT'],layout)
+            self.assertEqual(values['ZOMOROD_THEME_PRIMARY'],'#4EA7FF')
+            self.assertEqual(values['ZOMOROD_THEME_SECONDARY'],'#0A3152')
+            self.assertEqual(values['UNRELATED'],'keep')
+            headers=self.ns['_overlay_headers']({'native':'unchanged'},self.admin)
+            self.assertEqual(headers['x-zomorod-theme-layout'],layout)
+            self.assertEqual(headers['native'],'unchanged')
+        other=types.SimpleNamespace(custom_variables=[])
+        self.assertEqual(self.ns['_overlay_headers']({'native':'unchanged'},other),{'native':'unchanged'})
+
+    async def test_old_color_client_does_not_remove_saved_layout(self):
+        await self.ns['_save_appearance'](self.db,self.admin,types.SimpleNamespace(theme_primary='#C895FF',theme_secondary='#44206B',theme_layout=None))
+        self.assertEqual(self.variables(self.admin)['ZOMOROD_THEME_LAYOUT'],'glass')
+        self.assertEqual(self.variables(self.admin)['ZOMOROD_THEME_PRIMARY'],'#C895FF')
+
+    def test_unknown_style_falls_back_to_original(self):
+        for value in (None, '', '<script>', 'glass;other', [], 'GLASS'):
+            self.assertEqual(self.ns['_normalize_theme_layout'](value),'original')
+
 if __name__ == '__main__': unittest.main()

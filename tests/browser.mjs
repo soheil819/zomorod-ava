@@ -8,11 +8,12 @@ const fixture = JSON.parse(await readFile(new URL('../dist/fixture.json', import
 const html = await readFile(new URL('../dist/preview.html', import.meta.url));
 const prefix = '/custom-sub/store/demo-token';
 let infoStatus = 200, usageStatus = 200, showApps = true, showConfigs = true;
+let themeLayout = null, themePrimary = '#C9992D', themeSecondary = '#064C38';
 const errors = [];
 const now = new Date();
 const day = d => new Date(now.getTime() - d * 86400000).toISOString();
 const stats = { 1: [{ period_start: day(2), total_traffic: 1024 ** 3 }, { period_start: day(1), total_traffic: 1.5 * 1024 ** 3 }], 2: [{ period_start: day(2), total_traffic: 2 * 1024 ** 3 }, { period_start: day(1), total_traffic: 3.5 * 1024 ** 3 }] };
-const headers = () => ({ 'x-zomorod-store-name-b64': Buffer.from('زمرد').toString('base64'), 'x-zomorod-show-configs': String(showConfigs), 'x-zomorod-show-wireguard': 'true', 'x-zomorod-show-apps': String(showApps), 'x-zomorod-show-announcement': 'true', 'announce': 'base64:' + Buffer.from('به فضای اختصاصی خودت خوش آمدی. راه‌های اتصال و اطلاعات سرویس، همیشه اینجاست.').toString('base64') });
+const headers = () => ({ ...(themeLayout === null ? {} : { 'x-zomorod-theme-layout': themeLayout }), 'x-zomorod-theme-primary':themePrimary, 'x-zomorod-theme-secondary':themeSecondary, 'x-zomorod-store-name-b64': Buffer.from('زمرد').toString('base64'), 'x-zomorod-show-configs': String(showConfigs), 'x-zomorod-show-wireguard': 'true', 'x-zomorod-show-apps': String(showApps), 'x-zomorod-show-announcement': 'true', 'announce': 'base64:' + Buffer.from('به فضای اختصاصی خودت خوش آمدی. راه‌های اتصال و اطلاعات سرویس، همیشه اینجاست.').toString('base64') });
 const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   const json = (body, status = 200, extra = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...extra }); res.end(JSON.stringify(body)); };
@@ -63,6 +64,54 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: new URL('../screenshots/pro-light-mobile.png', import.meta.url).pathname, fullPage: true, animations: 'disabled' });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile must not overflow horizontally');
+  // The actual runtime must keep its computed palette unchanged when the style
+  // is switched, including the legacy original/missing field case.
+  const layouts = ['original','neon','atlas','glass'];
+  const palettes = [['#C9992D','#064C38'],['#4EA7FF','#0A3152'],['#C895FF','#44206B'],['#E49A58','#27313A'],['#53E0BD','#123B46'],['#E8E8E8','#FBFBFB']];
+  const paletteSnapshot = () => page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    return ['--primary','--secondary','--background','--foreground','--success','--warning','--destructive'].map(key=>css.getPropertyValue(key).trim());
+  });
+  const switchLayout = async (layout) => {
+    themeLayout=layout;
+    const raw=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/raw');
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await raw;
+    await page.waitForFunction(value=>document.documentElement.getAttribute('data-zomorod-layout')===(['neon','atlas','glass'].includes(value)?value:null),layout);
+  };
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-zomorod-layout'));
+  for (const dark of [false,true]) {
+    await page.evaluate(value=>document.documentElement.classList.toggle('dark',value),dark);
+    for (const [primary,secondary] of palettes) {
+      themePrimary=primary;themeSecondary=secondary;
+      // Changing palette while in a new layout triggers both pipelines.
+      await switchLayout('neon');
+      await switchLayout('original');
+      const original=await paletteSnapshot();
+      const radii=new Set();
+      for (const layout of layouts) {
+        await switchLayout(layout);
+        assert.deepEqual(await paletteSnapshot(),original,layout+' changed the existing palette');
+        const radius=await page.locator('.pro-hero').evaluate(el=>getComputedStyle(el).borderRadius);
+        radii.add(radius);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'mobile overflow in '+layout);
+        assert.equal(await page.locator('.treasury-config-card').count(),4,'config list still present');
+        if (primary===palettes[0][0]) {
+          await page.screenshot({path:new URL('../screenshots/pro-'+layout+(dark?'-dark':'-light')+'-mobile.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
+        }
+      }
+      assert.equal(radii.size,4,'all four layouts need distinct surfaces');
+    }
+  }
+  await switchLayout('invalid-theme');
+  assert.equal(await page.locator('#zomorod-layout-style').count(),0,'invalid header restores original');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await switchLayout('glass');
+  await page.setViewportSize({width:1440,height:1100});
+  await page.screenshot({path:new URL('../screenshots/pro-glass-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
+  await switchLayout(null);
+  assert.equal(await page.locator('#zomorod-layout-style').count(),0);
+  themePrimary='#C9992D';themeSecondary='#064C38';
   showApps = false;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-zomorod-apps]')).display === 'none');
