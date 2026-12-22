@@ -89,20 +89,108 @@ try {
       await switchLayout('original');
       const original=await paletteSnapshot();
       const radii=new Set();
+      const signatures=new Set();
       for (const layout of layouts) {
         await switchLayout(layout);
         assert.deepEqual(await paletteSnapshot(),original,layout+' changed the existing palette');
-        const radius=await page.locator('.pro-hero').evaluate(el=>getComputedStyle(el).borderRadius);
-        radii.add(radius);
+        const surface=await page.evaluate(()=>{
+          const parseColor=value=>{
+            const s=String(value||'').trim();
+            let m=s.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/);
+            if(m) return {rgb:[+m[1],+m[2],+m[3]],a:m[4]===undefined?1:+m[4]};
+            m=s.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/);
+            if(m) return {rgb:[+m[1]*255,+m[2]*255,+m[3]*255],a:m[4]===undefined?1:+m[4]};
+            return null;
+          };
+          const lum=rgb=>{const f=c=>{c/=255;return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4;};return 0.2126*f(rgb[0])+0.7152*f(rgb[1])+0.0722*f(rgb[2]);};
+          const hero=getComputedStyle(document.querySelector('.pro-hero'));
+          const shell=getComputedStyle(document.querySelector('.pro-shell'));
+          const stats=getComputedStyle(document.querySelector('.pro-stat-grid'));
+          const cfg=getComputedStyle(document.querySelector('.treasury-config-card'));
+          const guide=getComputedStyle(document.querySelector('.pro-connect-guide'));
+          const subCard=getComputedStyle(document.querySelector('.treasury-subscription-card'));
+          const subTitle=getComputedStyle(document.querySelector('.treasury-subscription-card strong'));
+          const fg=parseColor(subTitle.color);
+          const bg=parseColor(subCard.backgroundColor);
+          const bodyBg=parseColor(getComputedStyle(document.body).backgroundColor);
+          const effBg=bg&&bodyBg?bg.rgb.map((c,i)=>c*bg.a+bodyBg.rgb[i]*(1-bg.a)):bg?.rgb;
+          const contrast=fg&&effBg?((Math.max(lum(fg.rgb),lum(effBg))+0.05)/(Math.min(lum(fg.rgb),lum(effBg))+0.05)):null;
+          return {
+            radius: hero.borderRadius,
+            signature: [
+              shell.backgroundImage!=='none'?'grid-or-wash':'solid',
+              hero.borderTopWidth,
+              hero.borderInlineStartWidth,
+              stats.gap,
+              cfg.borderRadius==='0px'?'flat-row':'card-row',
+              guide.backdropFilter&&guide.backdropFilter!=='none'?'frosted':'opaque',
+            ].join('|'),
+            subContrast: contrast,
+          };
+        });
+        radii.add(surface.radius);
+        signatures.add(surface.signature);
+        if (layout!=='original') {
+          assert.ok(surface.subContrast!==null && surface.subContrast>=4.5, `${layout} subscription card contrast too low (${surface.subContrast?.toFixed(2)}) for ${primary}/${secondary} dark=${dark}`);
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'mobile overflow in '+layout);
         assert.equal(await page.locator('.treasury-config-card').count(),4,'config list still present');
+        if (layout!=='original') {
+          const centered=await page.locator('.treasury-orbit-center').evaluate(el=>{
+            const outer=el.getBoundingClientRect();
+            const top=el.querySelector('strong').getBoundingClientRect().top;
+            const bottom=el.querySelector('span').getBoundingClientRect().bottom;
+            return Math.abs((outer.top+outer.bottom)/2-(top+bottom)/2)<3;
+          });
+          assert.ok(centered,'usage gauge text should be centered in '+layout);
+        }
+
         if (primary===palettes[0][0]) {
           await page.screenshot({path:new URL('../screenshots/pro-'+layout+(dark?'-dark':'-light')+'-mobile.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
         }
       }
-      assert.equal(radii.size,4,'all four layouts need distinct surfaces');
+      assert.equal(radii.size,4,'all four layouts need distinct hero radii');
+      assert.equal(signatures.size,4,'all four layouts need distinct structural/material surfaces beyond border radii');
     }
   }
+  // 320px narrow mobile overflow check across all four layouts.
+  themePrimary='#C9992D';themeSecondary='#064C38';
+  await page.evaluate(()=>document.documentElement.classList.remove('dark'));
+  await page.setViewportSize({width:320,height:740});
+  for (const layout of layouts) {
+    await switchLayout(layout);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'320px mobile overflow in '+layout);
+  }
+  // Desktop captures + spatial geometry & non-overlap verification on default Zomorod palette.
+  await page.setViewportSize({width:1440,height:1100});
+  const desktopLayouts=new Set();
+  for (const layout of layouts) {
+    await switchLayout(layout);
+    const geom=await page.evaluate(()=>{
+      const h=document.querySelector('.pro-hero').getBoundingClientRect();
+      const c=document.querySelector('.pro-connections').getBoundingClientRect();
+      const overlap=!(h.right<=c.left+1||c.right<=h.left+1||h.bottom<=c.top+1||c.bottom<=h.top+1);
+      const h1Tracking=getComputedStyle(document.querySelector('.pro-page-heading h1')).letterSpacing;
+      return { key:`${Math.round(h.width/60)}:${Math.round(h.x/60)}:${Math.round(c.width/60)}:${Math.round(c.x/60)}`, overlap, h1Tracking };
+    });
+    assert.ok(!geom.overlap,'desktop hero and connections must not overlap in '+layout);
+    if (layout!=='original') assert.ok(geom.h1Tracking==='0px'||geom.h1Tracking==='normal',`RTL heading letter-spacing must be 0 in ${layout}, got ${geom.h1Tracking}`);
+    desktopLayouts.add(geom.key);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'desktop overflow in '+layout);
+    await page.evaluate(()=>document.documentElement.classList.remove('dark'));
+    await page.screenshot({path:new URL('../screenshots/pro-'+layout+'-light-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
+    await page.evaluate(()=>document.documentElement.classList.add('dark'));
+    await page.screenshot({path:new URL('../screenshots/pro-'+layout+'-dark-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
+  }
+  assert.equal(desktopLayouts.size,4,'all four desktop layouts must have distinct spatial geometry');
+  // Quick LTR check for all three new layouts.
+  await page.evaluate(()=>{document.documentElement.dir='ltr';document.documentElement.classList.remove('dark');});
+  for (const layout of ['neon','atlas','glass']) {
+    await switchLayout(layout);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'LTR overflow in '+layout);
+  }
+  await page.evaluate(()=>{document.documentElement.dir='rtl';});
+  await page.setViewportSize({width:390,height:844});
   await switchLayout('invalid-theme');
   assert.equal(await page.locator('#zomorod-layout-style').count(),0,'invalid header restores original');
   await page.emulateMedia({reducedMotion:'reduce'});
