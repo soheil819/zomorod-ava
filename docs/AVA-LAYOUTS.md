@@ -47,20 +47,22 @@ and desktop:
 
 All three Ava styles consume only Zomorod's existing palette tokens:
 
+- **Original:** Original visual styling and palette; desktop summary, full-width
+  usage graph, paired devices/account details and a full-width announcement and
+  connection area prevent an empty column when configuration counts vary.
 - **Neon:** Precision telemetry console — subtle 24px technical grid canvas,
-  crisp `4px` corners, single restrained `--primary` edge accent (no glows),
-  Hero + 2×2 KPI matrix top row, wide traffic chart + breakdown beside devices
-  and details, and a 2-column compact server configuration grid on desktop.
-- **Atlas:** Flat modular Swiss dossier — zero shadows, seamless hairline-joined
-  4-column KPI ribbon across the top, `360px` account dossier rail (with
-  rounded-square gauge, devices, details) aligned to a wide usage chart +
-  flat borderless divider-line configuration directory.
-- **Glass:** Calm layered frosted material — stepped tonal backdrop, smoked
-  frosted hero + 2×2 frosted metrics paired directly beside the frosted traffic
-  chart above the fold, true `backdrop-filter: blur(22px) saturate(140%)` with
-  top specular highlight, nested radii (`28px` / `20px` / `14px` / `10px`), and
-  an opaque `@media (prefers-reduced-transparency: reduce)` fallback.
+  crisp corners, single restrained primary accent, hero + KPI matrix on top.
+  Usage graph and breakdown occupy the space below the connection guide, next to
+  the server configuration directory on desktop.
+- **Atlas:** Flat modular Swiss dossier — zero shadows, hairline-joined 4-column
+  KPI ribbon, account dossier and separate flat directory. Usage graph and
+  breakdown fill the sidebar below the connection guide, adjacent to the list.
+- **Glass:** Calm layered frosted material — stepped tonal backdrop, panoramic
+  frosted hero and KPI ribbon, full-width graph, paired device/account detail
+  cards, full-width announcement and connection area. Nested radii and true
+  backdrop filtering with an opaque reduced-transparency fallback are retained.
 
+On mobile all layouts maintain the usage-first reading order.
 Visual design pass guided by Unslop by Damir Sokolovsky
 (https://github.com/heydamir/unslop).
 

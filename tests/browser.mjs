@@ -191,6 +191,10 @@ try {
       for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++) if(overlaps(boxes[i],boxes[j])) overlap=true;
       const [h,,t,,c,g]=boxes;
       const chartUnderGuide=Math.abs(t.left-g.left)<3 && Math.abs(t.width-g.width)<3 && g.bottom<=t.top+1 && t.top<c.bottom;
+      const d=rect('.pro-detail-card'),v=rect('.pro-devices-card'),notice=rect('.pro-notice'),dash=rect('.pro-dashboard-grid');
+      const compactBottom=Math.abs(v.top-d.top)<3 && Math.abs(v.bottom-d.bottom)<3
+        && Math.abs(t.width-dash.width)<3 && Math.abs(notice.width-dash.width)<3
+        && notice.top>=v.bottom-1 && Math.abs(c.width-dash.width)<3 && g.bottom<=c.top+1;
       const chartCard=t.width;
       const chartSvg=document.querySelector('.treasury-traffic-card .recharts-surface')?.getBoundingClientRect().width || 0;
       const h1Tracking=getComputedStyle(document.querySelector('.pro-page-heading h1')).letterSpacing;
@@ -198,11 +202,13 @@ try {
         key:`${Math.round(h.width/60)}:${Math.round(h.x/60)}:${Math.round(t.x/60)}:${Math.round(c.width/60)}:${Math.round(c.x/60)}`,
         overlap,
         chartUnderGuide,
+        compactBottom,
         chartFill: chartCard > 0 ? chartSvg / chartCard : 0,
         h1Tracking,
       };
     });
     assert.ok(!geom.overlap,'desktop panels must not overlap in '+layout);
+    if (['original','glass'].includes(layout)) assert.ok(geom.compactBottom,'rounded layouts must pair details and devices and avoid an empty bottom column in '+layout);
     if (['atlas','neon'].includes(layout)) assert.ok(geom.chartUnderGuide,'usage chart must occupy the spare sidebar directly below the connection guide in '+layout);
     assert.ok(geom.chartFill>=0.75,`chart SVG must fill its container in ${layout} (got ${(geom.chartFill*100).toFixed(0)}%)`);
     if (layout!=='original') assert.ok(geom.h1Tracking==='0px'||geom.h1Tracking==='normal',`RTL heading letter-spacing must be 0 in ${layout}, got ${geom.h1Tracking}`);

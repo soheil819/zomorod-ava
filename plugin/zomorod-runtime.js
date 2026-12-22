@@ -526,40 +526,32 @@ html[data-zomorod-layout="glass"] .pro-shell .pro-protocol-filters button[aria-p
 @media (min-width:851px){
   html[data-zomorod-layout="glass"] .pro-shell .pro-dashboard-grid{
     grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
-    grid-template-rows:auto auto auto auto auto 1fr;
+    grid-template-rows:auto auto auto auto auto auto;
     gap:20px;
     align-items:start;
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview{display:contents}
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-hero{
-    grid-column:1;
-    grid-row:1;
+    grid-column:1 / -1; grid-row:1; min-height:0;
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-stat-grid{
-    grid-column:1;
-    grid-row:2;
-    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-column:1 / -1; grid-row:2;
+    grid-template-columns:repeat(4,minmax(0,1fr));
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.treasury-traffic-card{
-    grid-column:2;
-    grid-row:1 / 3;
+    grid-column:1 / -1; grid-row:3; min-width:0;
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-devices-card{
-    grid-column:1;
-    grid-row:3;
+    grid-column:1; grid-row:4; align-self:stretch; min-width:0;
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-detail-card{
-    grid-column:1;
-    grid-row:4;
+    grid-column:2; grid-row:4; align-self:stretch; min-width:0;
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-overview>.pro-notice{
-    grid-column:1;
-    grid-row:5;
+    grid-column:1 / -1; grid-row:5;
   }
   html[data-zomorod-layout="glass"] .pro-shell .pro-connections{
-    grid-column:2;
-    grid-row:3 / 7;
-    gap:20px;
+    grid-column:1 / -1; grid-row:6; gap:20px;
   }
 }
 @media (min-width:851px){
