@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-REPO="PEDIHS/zomorod-template"
+REPO="soheil819/zomorod-ava"
 API="https://api.github.com/repos/${REPO}/commits/main"
 ZROOT="/opt/zomorod"
 STATE_FILE="/var/lib/pasarguard/zomorod/install-state.json"
@@ -151,7 +151,7 @@ cmd_restart() {
     bad "Official PasarGuard CLI was not found; refusing raw Docker restart"
     return 1
   fi
-  info "Safely restarting only the PasarGuard panel"
+  warn "Explicit restart: the official PasarGuard CLI may restart the whole stack"
   run_root "$pg" restart --no-logs
   info "Re-applying Zomorod integration"
   reintegrate

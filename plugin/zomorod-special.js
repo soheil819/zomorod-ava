@@ -5,7 +5,7 @@
   if (window.__zomorodSpecialInitialized) return;
   window.__zomorodSpecialInitialized = true;
 
-  const VERSION = '4.11.1';
+  const VERSION = '4.12.0-ava.1';
   const HEADER_PREFIX = 'x-zomorod-';
   const NAV_ID = 'zomorod-special-nav';
   const ROOT_ID = 'zomorod-special-root';

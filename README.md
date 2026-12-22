@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-# 💎 زمرد — Zomorod Template
+# 💎 زمرد آوا — Zomorod Ava
 
 ### تجربه اشتراک حرفه‌ای برای PasarGuard با رابط Emerald + Gold و کنترل‌های `Zomorod · Special`
 
@@ -8,7 +8,7 @@
   <img alt="Zomorod" src="https://img.shields.io/badge/Zomorod-Special-065f46?style=for-the-badge&labelColor=0b2f26">
   <img alt="PasarGuard" src="https://img.shields.io/badge/PasarGuard-Compatible-b8860b?style=for-the-badge&labelColor=3a2d09">
   <img alt="Persian First" src="https://img.shields.io/badge/Language-فارسی-047857?style=for-the-badge">
-  <img alt="CI" src="https://github.com/PEDIHS/zomorod-template/actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/soheil819/zomorod-ava/actions/workflows/ci.yml/badge.svg">
 </p>
 
 <p align="center">
@@ -23,7 +23,23 @@
 
 ---
 
-## نسخهٔ Pro 4.11.1
+## نسخهٔ Ava 4.12.0-ava.1
+
+این پروژه فورک [زمرد اصلی (PEDIHS/zomorod-template)](https://github.com/PEDIHS/zomorod-template) است و اعتبار طراحی و توسعهٔ پایه متعلق به سازندگان پروژهٔ اصلی است.
+
+- سه چیدمان Neon، Atlas و Glass در کنار Original؛ رنگ‌های انتخابی پنل و حالت روشن/تیره مستقل‌اند.
+- نمودار ۲۴ ساعت، ۷، ۳۰ و ۹۰ روزه، تفکیک مصرف بر اساس بازه و سرور و جزئیات حجم واقعی.
+- نمایش آخرین فعالیت حساب؛ نسخهٔ 5.6.0 پاسارگارد فهرست نشست‌های زندهٔ دستگاه‌ها را از API اشتراک ارائه نمی‌دهد.
+- رابط واکنش‌گرا و اصلاح فضای خالی و تراز دایرهٔ مصرف. [جزئیات و تست‌ها](docs/AVA-LAYOUTS.md).
+
+<p align="center">
+<img src="screenshots/ava-neon.png" alt="Neon demo" width="31%">
+<img src="screenshots/ava-atlas.png" alt="Atlas demo" width="31%">
+<img src="screenshots/ava-glass.png" alt="Glass demo" width="31%">
+</p>
+<p align="center"><sub>پیش‌نمایش با دادهٔ آزمایشی، نه حساب واقعی</sub></p>
+
+## پایهٔ upstream: Pro 4.11.1
 
 در اصلاح تکمیلی 4.11.1، Loader تب تنظیمات در پنل مالک و نماینده بعد از ری‌استارت و آپدیت بدون ایجاد تگ تکراری بازسازی می‌شود؛ همچنین مسیرهای SPA باعث تازه‌سازی دسترسی می‌شوند و سرویس بازبینی ادغام پس از بوت با فاصله کوتاه‌تری اجرا می‌شود. تست عملی روی نصب‌های زنده متفاوت هنوز لازم است.
 
@@ -221,33 +237,19 @@ Zomorod دیگر Local Storage مربوط به Theme پنل PasarGuard را لم
 
 ## 🚀 نصب
 
-دستور استاندارد نصب روی یک سرور دارای PasarGuard:
+دستور تک‌خطی نصب روی سرور دارای PasarGuard، از فورک زمرد آوا:
 
 ```bash
-curl -fL --show-error -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://raw.githubusercontent.com/PEDIHS/zomorod-template/main/install.sh?install=$(date +%s)" -o /tmp/zomorod-install.sh && sudo bash /tmp/zomorod-install.sh
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
 ```
 
-این روش Installer را ابتدا در `/tmp` ذخیره می‌کند، نسخه کش‌شده را دور می‌زند و فقط در صورت دانلود موفق آن را اجرا می‌کند.
+این دستور ابتدا فایل را دانلود می‌کند و فقط در صورت دانلود موفق اجرا می‌کند. نصب از یک Commit ثابت فورک انجام می‌شود؛ اگر SHA مشخص نشود، نصب متوقف می‌شود.
 
-Installer برای فارسی `latest` از Prebuilt اصلی زمرد استفاده می‌کند، فایل‌های Plugin و Backend را نصب می‌کند، دستور `zomorod` را در `/usr/local/bin/zomorod` قرار می‌دهد و Integration را اعمال می‌کند.
+همهٔ زبان‌ها در یک HTML مستقل موجودند؛ با افزودن `--lang en` (یا `fa`، `ru`، `zh`) زبان پیش‌فرض نصب تعیین می‌شود. انتخاب قبلی کاربر در مرورگر حفظ می‌شود.
 
-### Restart امن PasarGuard
+### نصب بدون ری‌استارت
 
-در حالت پیش‌فرض، بعد از نصب Integration، فقط خود پنل PasarGuard از طریق CLI رسمی آن Restart می‌شود:
-
-```text
-pasarguard restart
-```
-
-Installer مستقیماً `docker restart`، `docker compose down/up`، recreate یا reboot سیستم اجرا نمی‌کند. بعد از Restart، وضعیت PasarGuard بررسی و Integration زمرد دوباره اعمال می‌شود تا Routeهای Backend مانند `/sub/<admin>/<subscription-hash>` فعال شوند.
-
-اگر عمداً نمی‌خواهید پنل در همان لحظه Restart شود:
-
-```bash
-sudo bash /tmp/zomorod-install.sh --no-restart
-```
-
-در این حالت Routeهای Python بعد از Restart عادی بعدی PasarGuard فعال می‌شوند.
+پیش‌فرض نصب و آپدیت، بدون ری‌استارت است. فایل‌ها و تنظیمات موجود پشتیبان‌گیری می‌شوند. در Docker سازگار، رابط اشتراک و Loader به‌صورت زنده اعمال می‌شوند؛ Routeهای Python جدید پس از Restart مناسب پنل در زمان نگهداری فعال می‌شوند. گزینهٔ صریح `--restart` از CLI رسمی پاسارگارد استفاده می‌کند و بسته به نسخه ممکن است کل Stack را ری‌استارت کند؛ روی سرور عملیاتی بدون برنامه‌ریزی استفاده نکنید.
 
 ---
 
@@ -259,7 +261,7 @@ sudo bash /tmp/zomorod-install.sh --no-restart
 sudo zomorod update
 ```
 
-Updater ابتدا SHA دقیق آخرین Commit شاخه `main` را Resolve می‌کند و سپس همان Snapshot ثابت را نصب می‌کند تا فایل‌های چند نسخه با هم مخلوط نشوند.
+Updater ابتدا SHA دقیق آخرین Commit شاخه `main` فورک زمرد آوا را Resolve می‌کند و سپس همان Snapshot ثابت را نصب می‌کند تا فایل‌های چند نسخه با هم مخلوط نشوند.
 
 برای حذف امن افزونه (بدون حذف حساب‌ها، اشتراک‌ها و اطلاعات کاربران پاسارگارد):
 
@@ -304,7 +306,7 @@ PasarGuard در حال حاضر Plugin API رسمی برای ثبت Tab شخص �
 - MutationObserver به‌صورت idempotent و با `requestAnimationFrame` کنترل می‌شود.
 - درخواست Settings دارای timeout است تا صفحه روی Loading بی‌نهایت نماند.
 - Path/Timer بعد از Update پنل Integration را دوباره بررسی می‌کنند.
-- Restart موردنیاز Backend فقط از CLI رسمی `pasarguard restart` انجام می‌شود؛ هیچ Lifecycle مستقیم Docker اجرا نمی‌شود.
+- Restart برای Routeهای جدید باید در زمان نگهداری برنامه‌ریزی شود؛ گزینهٔ صریح CLI ممکن است کل Stack را راه‌اندازی مجدد کند.
 
 ---
 

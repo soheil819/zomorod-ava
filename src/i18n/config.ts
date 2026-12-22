@@ -9,7 +9,9 @@ import ru from '../locales/ru.json';
 import zh from '../locales/zh.json';
 
 // Get fallback language from environment variable, default to 'fa'
-const fallbackLanguage = import.meta.env.VITE_FALLBACK_LANGUAGE || 'fa';
+const installedLanguage = document.documentElement.dataset.zomorodDefaultLang;
+const fallbackLanguage = installedLanguage && ['fa', 'en', 'ru', 'zh'].includes(installedLanguage)
+  ? installedLanguage : import.meta.env.VITE_FALLBACK_LANGUAGE || 'fa';
 
 i18n
   .use(LanguageDetector)

@@ -8,6 +8,7 @@ const fixture = JSON.parse(await readFile(new URL('../dist/fixture.json', import
 const html = await readFile(new URL('../dist/preview.html', import.meta.url));
 const prefix = '/custom-sub/store/demo-token';
 let infoStatus = 200, usageStatus = 200, showApps = true, showConfigs = true;
+let installedLanguage = null;
 let themeLayout = null, themePrimary = '#C9992D', themeSecondary = '#064C38';
 const errors = [];
 const now = new Date();
@@ -21,7 +22,7 @@ const server = createServer((req, res) => {
   if (path === prefix + '/raw') return json({ body: { links: fixture.links }, headers: headers() });
   if (path === prefix + '/usage') return json({ stats, period: 'day' }, usageStatus);
   if (path === prefix + '/apps') return json(fixture.apps);
-  if (path === prefix || path === prefix + '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+  if (path === prefix || path === prefix + '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(installedLanguage ? html.toString().replace(/<html\b/i,'<html data-zomorod-default-lang="'+installedLanguage+'"') : html); }
   res.writeHead(404); res.end();
 });
 server.listen(0, '127.0.0.1'); await once(server, 'listening');
@@ -263,6 +264,20 @@ try {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForFunction(() => [...document.querySelectorAll('.treasury-config-card')].filter(node => getComputedStyle(node).display !== 'none').length === 1);
   assert.ok(await page.locator('.treasury-subscription-card').isVisible(), 'subscription link survives hidden raw configurations');
+  // Installer language is used for fresh visitors and never overwrites a saved choice.
+  for (const [language, preference, expected] of [['en',null,'en'],['ru',null,'ru'],['zh',null,'zh'],['en','fa','fa']]) {
+    installedLanguage=language;
+    const localeContext=await browser.newContext();
+    try {
+      await localeContext.route('https://example.com/**',route=>route.abort());
+      if (preference) await localeContext.addInitScript(value=>localStorage.setItem('template-lang',value),preference);
+      const localePage=await localeContext.newPage();
+      await localePage.goto(origin+prefix);
+      await localePage.waitForSelector('.pro-shell');
+      await localePage.waitForFunction(value=>document.documentElement.lang===value,expected);
+    } finally { await localeContext.close(); }
+  }
+  installedLanguage=null;
   infoStatus = 404;
   await page.locator('.pro-refresh').click();
   await page.waitForSelector('.pro-gate');

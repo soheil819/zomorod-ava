@@ -3,8 +3,8 @@ set -Eeuo pipefail
 
 LANG_CODE="fa"
 VERSION="latest"
-REPO_OWNER="PEDIHS"
-REPO_NAME="zomorod-template"
+REPO_OWNER="soheil819"
+REPO_NAME="zomorod-ava"
 PASARGUARD_ROOT="/opt/pasarguard"
 ZOMOROD_ROOT="/opt/zomorod"
 PYTHON_BOOTSTRAP_DIR="/var/lib/pasarguard/zomorod/python"
@@ -15,28 +15,29 @@ TMP_DIR=""
 BACKUP_DIR=""
 SOURCE_REF="main"
 MODE="install"
-RESTART_PANEL="auto"
+RESTART_PANEL="never"
 
 usage() {
   cat <<'EOF'
 Zomorod Template + Special Plugin installer for PasarGuard
 
 Usage:
-  install.sh [--lang fa|en|ru|zh] [--version latest|<tag>]
+  install.sh [--lang fa|en|ru|zh] [--version latest|<tag>] [--no-restart|--restart]
   install.sh --update [--lang fa|en|ru|zh]
 
 After the first install:
   sudo zomorod update
 
 Safety:
-  The installer restarts only the PasarGuard panel through PasarGuard's official CLI.
-  It never calls Docker restart/down/up/recreate directly and never reboots the server.
-  Use --no-restart to defer the panel restart when needed.
+  Default: hot-apply the template and integration without restarting services.
+  New Python routes activate at the next suitable panel restart.
+  --restart explicitly invokes PasarGuard's CLI, which may restart the whole stack.
+  The installer never invokes direct Docker lifecycle commands or reboots the host.
 
 Examples:
   install.sh
   install.sh --lang fa
-  install.sh --version v4.0.0
+  install.sh --lang en --no-restart
 EOF
 }
 
@@ -63,6 +64,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     update|--update) MODE="update"; VERSION="latest"; SOURCE_REF="main"; shift ;;
     --no-restart) RESTART_PANEL="never"; shift ;;
+    --restart) RESTART_PANEL="explicit"; shift ;;
     --lang) [[ $# -ge 2 ]] || fail "--lang needs a value"; LANG_CODE="$2"; shift 2 ;;
     --version) [[ $# -ge 2 ]] || fail "--version needs a value"; VERSION="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -74,11 +76,13 @@ case "${LANG_CODE}" in fa|en|ru|zh) ;; *) fail "invalid language: ${LANG_CODE}" 
 [[ ${EUID} -eq 0 ]] || fail "run with sudo/root"
 [[ -d "${PASARGUARD_ROOT}" ]] || fail "PasarGuard was not found in ${PASARGUARD_ROOT}"
 command -v python3 >/dev/null 2>&1 || fail "python3 is required"
-[[ "${VERSION}" != "latest" ]] && SOURCE_REF="${VERSION}"
+if [[ "${VERSION}" != "latest" ]]; then
+  [[ "${VERSION}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid source tag"
+  SOURCE_REF="${VERSION}"
+fi
 
 TMP_DIR="$(mktemp -d)"
-BACKUP_DIR="${ZOMOROD_ROOT}/backups/$(date +%Y%m%d-%H%M%S)"
-mkdir -p "${BACKUP_DIR}" "${ZOMOROD_ROOT}/plugin" "${ZOMOROD_ROOT}/backend" "${TEMPLATE_DIR}" "/var/lib/pasarguard/zomorod" "${PYTHON_BOOTSTRAP_DIR}"
+BACKUP_DIR=""
 
 if command -v curl >/dev/null 2>&1; then
   download() { curl -fL --show-error --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$1" -o "$2"; }
@@ -89,9 +93,9 @@ else
 fi
 
 resolve_main_source_ref() {
-  [[ "${SOURCE_REF}" == "main" ]] || return 0
+  [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] && return 0
   local metadata="${TMP_DIR}/main-commit.json" sha
-  if ! download "https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits/main?t=$(date +%s)" "${metadata}"; then warn "could not pin main to an immutable commit; continuing with main"; return 0; fi
+  if ! download "https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits/${SOURCE_REF}?t=$(date +%s)" "${metadata}"; then fail "could not pin the requested fork revision; no installation was performed"; fi
   sha="$(python3 - "${metadata}" <<'PY2'
 import json,re,sys
 try: value=json.load(open(sys.argv[1],encoding='utf-8')).get('sha','')
@@ -99,7 +103,7 @@ except Exception: value=''
 print(value if re.fullmatch(r'[0-9a-f]{40}',value) else '')
 PY2
 )"
-  if [[ "${sha}" =~ ^[0-9a-f]{40}$ ]]; then SOURCE_REF="${sha}"; log "pinned install snapshot to ${SOURCE_REF}"; else warn "GitHub did not return a valid main commit SHA; continuing with main"; fi
+  if [[ "${sha}" =~ ^[0-9a-f]{40}$ ]]; then SOURCE_REF="${sha}"; log "pinned install snapshot to ${SOURCE_REF}"; else fail "GitHub did not return a valid commit SHA; no installation was performed"; fi
 }
 
 raw_url() { printf 'https://raw.githubusercontent.com/%s/%s/%s/%s?zomorod=%s' "${REPO_OWNER}" "${REPO_NAME}" "${SOURCE_REF}" "$1" "$(date +%s)"; }
@@ -107,14 +111,18 @@ raw_url() { printf 'https://raw.githubusercontent.com/%s/%s/%s/%s?zomorod=%s' "$
 backup_existing() {
   log "backing up existing Zomorod/PasarGuard files"
   if [[ -f "${TEMPLATE_FILE}" ]]; then
-    cp -a "${TEMPLATE_FILE}" "${BACKUP_DIR}/subscription-index.html" || warn "could not back up subscription template; continuing update"
+    cp -a "${TEMPLATE_FILE}" "${BACKUP_DIR}/subscription-index.html" || fail "could not back up subscription template"
   fi
   if [[ -f "${ENV_FILE}" ]]; then
-    cp -a "${ENV_FILE}" "${BACKUP_DIR}/pasarguard.env" || warn "could not back up PasarGuard .env; continuing update"
+    cp -a "${ENV_FILE}" "${BACKUP_DIR}/pasarguard.env" || fail "could not back up PasarGuard .env"
   fi
   if [[ -f "/var/lib/pasarguard/zomorod/admin-subscriptions.json" ]]; then
-    cp -a "/var/lib/pasarguard/zomorod/admin-subscriptions.json" "${BACKUP_DIR}/admin-subscriptions.json" || warn "could not back up namespace state; continuing update"
+    cp -a "/var/lib/pasarguard/zomorod/admin-subscriptions.json" "${BACKUP_DIR}/admin-subscriptions.json" || fail "could not back up namespace state"
   fi
+  local existing
+  for existing in "${ZOMOROD_ROOT}/plugin" "${ZOMOROD_ROOT}/backend" "${ZOMOROD_ROOT}/uninstall.sh" /usr/local/bin/zomorod; do
+    [[ ! -e "$existing" ]] || cp -a "$existing" "${BACKUP_DIR}/" || fail "could not back up existing Zomorod files"
+  done
   log "backup stage complete"
   return 0
 }
@@ -137,10 +145,14 @@ install_repo_prebuilt() {
 }
 
 isolate_subscription_theme_storage() {
-  python3 - "${TMP_DIR}/template.html" <<'PY'
+  python3 - "${TMP_DIR}/template.html" "${LANG_CODE}" <<'PY'
 from pathlib import Path
 import re, sys
 path=Path(sys.argv[1]); html=path.read_text(encoding="utf-8"); marker="zomorod-theme-storage-isolation"
+language=sys.argv[2]
+assert language in {'fa','en','ru','zh'}
+html=re.sub(r'(<html\b[^>]*?)\s+data-zomorod-default-lang="[^"]*"(?=[^>]*>)',r'\1',html,count=1,flags=re.I)
+html=re.sub(r'(<html\b[^>]*)(>)',lambda m:m.group(1)+f' data-zomorod-default-lang="{language}"'+m.group(2),html,count=1,flags=re.I)
 html=re.sub(rf'\s*<script id="{marker}">.*?</script>\s*','\n',html,flags=re.S)
 block=r'''<script id="zomorod-theme-storage-isolation">
 (() => {
@@ -182,16 +194,8 @@ PY
 }
 
 install_template() {
-  local release_path asset url
-  log "downloading Zomorod subscription UI (${LANG_CODE})"
-  if [[ "${LANG_CODE}" == "fa" && "${VERSION}" == "latest" ]]; then
-    install_repo_prebuilt || fail "could not download the repository prebuilt template"
-  else
-    release_path="latest/download"; [[ "${VERSION}" != "latest" ]] && release_path="download/${VERSION}"
-    asset="${LANG_CODE}.html"; [[ "${LANG_CODE}" == "fa" ]] && asset="index.html"
-    url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/${release_path}/${asset}"
-    download "${url}" "${TMP_DIR}/template.html" || fail "release asset ${asset} was not found"
-  fi
+  log "downloading Zomorod-Ava multilingual subscription UI (default: ${LANG_CODE})"
+  install_repo_prebuilt || fail "could not download the pinned fork prebuilt template"
   grep -qi '<!doctype html' "${TMP_DIR}/template.html" || fail "downloaded template is not valid HTML"
   [[ $(wc -c < "${TMP_DIR}/template.html") -gt 100000 ]] || fail "downloaded template is unexpectedly small"
   isolate_subscription_theme_storage
@@ -311,7 +315,7 @@ PY2
 
 safe_restart_pasarguard() {
   if [[ "${RESTART_PANEL}" == "never" ]]; then
-    warn "PasarGuard restart skipped by --no-restart; admin subscription routes will activate on the next normal panel restart"
+    log "No restart requested; new Python routes activate at the next suitable panel restart"
     return 0
   fi
 
@@ -323,7 +327,7 @@ safe_restart_pasarguard() {
     return 0
   fi
 
-  log "restarting only the PasarGuard panel through its official CLI"
+  warn "Explicit --restart: the official CLI may restart the entire PasarGuard stack"
   if ! "${pasarguard_cli}" restart --no-logs; then
     warn "official PasarGuard restart failed; installation is kept and routes will activate after a later successful panel restart"
     return 0
@@ -364,6 +368,9 @@ safe_restart_pasarguard() {
 main() {
   if [[ "${MODE}" == "update" ]]; then log "updating Zomorod from latest main (cache bypass enabled)"; else log "installing Zomorod"; fi
   resolve_main_source_ref
+  mkdir -p "${ZOMOROD_ROOT}/plugin" "${ZOMOROD_ROOT}/backend" "${TEMPLATE_DIR}" "/var/lib/pasarguard/zomorod" "${PYTHON_BOOTSTRAP_DIR}"
+  install -d -m 0700 "${ZOMOROD_ROOT}/backups"
+  BACKUP_DIR="$(mktemp -d "${ZOMOROD_ROOT}/backups/$(date +%Y%m%d-%H%M%S).XXXXXX")"
   backup_existing
   install_template
   install_plugin_files
@@ -372,7 +379,7 @@ main() {
   configure_pasarguard
   install_systemd_units
 
-  log "activating Zomorod integration before the panel restart"
+  log "activating Zomorod integration on the installed panel"
   if ! "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh"; then warn "initial live integration is pending and will be retried automatically"; fi
   if [[ -x /opt/hs-pg/plugin/integrate-dashboard.sh ]]; then
     /opt/hs-pg/plugin/integrate-dashboard.sh >/dev/null 2>&1 || warn "HS-PG reintegration is pending; host guard will retry it"
@@ -391,9 +398,9 @@ main() {
   printf '  • Settings tab:          Zomorod · Special (Owner + reseller scoped)\n'
   printf '  • Theme storage:         isolated as zomorod-theme\n'
   printf '  • Persistence:           pre-start Python bootstrap + event watcher + low-frequency self-heal\n'
-  printf '  • Service lifecycle:     safe PasarGuard CLI restart only; no raw Docker lifecycle commands\n'
+  printf '  • Service lifecycle:     no restart by default; --restart may restart the stack\n'
   printf '  • Update command:        sudo zomorod update\n'
-  printf '\nOwner-only /sub/<admin>/<subscription-hash> routes are activated by the safe PasarGuard restart when its official CLI is available.\n'
+  printf '\nNew Python routes activate at the next suitable panel restart; the subscription UI is hot-applied where supported.\n'
   printf 'Open PasarGuard → Settings → Zomorod to manage namespaces and preferences.\n'
 }
 

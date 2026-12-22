@@ -1,11 +1,11 @@
-# 💎 Zomorod Template
+# 💎 Zomorod Ava
 
 ### A premium Emerald + Gold subscription experience for PasarGuard with `Zomorod · Special` controls
 
 <p align="center">
   <img alt="Zomorod" src="https://img.shields.io/badge/Zomorod-Special-065f46?style=for-the-badge&labelColor=0b2f26">
   <img alt="PasarGuard" src="https://img.shields.io/badge/PasarGuard-Compatible-b8860b?style=for-the-badge&labelColor=3a2d09">
-  <img alt="CI" src="https://github.com/PEDIHS/zomorod-template/actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/soheil819/zomorod-ava/actions/workflows/ci.yml/badge.svg">
 </p>
 
 <p align="center">
@@ -15,7 +15,20 @@
 
 Zomorod keeps the original subscription UI as the primary experience and adds a separate, persistent integration layer for PasarGuard. The dashboard integration provides a native-looking **Zomorod · Special** settings tab without introducing another management database.
 
-## Pro 4.11 update
+## Ava 4.12.0-ava.1
+
+This is a fork of [the original Zomorod template by PEDIHS](https://github.com/PEDIHS/zomorod-template). Credit for the original project and design remains with its upstream authors.
+
+Four layouts: Original, Neon, Atlas and Glass, independent of reseller colors and light/dark mode. Detailed usage charts for 24 hours, 7, 30 and 90 days, time/node breakdowns and real account activity. PasarGuard 5.6.0's subscription API does not expose a live per-device roster. See [design and validation](docs/AVA-LAYOUTS.md).
+
+<p align="center">
+<img src="screenshots/ava-neon.png" alt="Neon demo" width="31%">
+<img src="screenshots/ava-atlas.png" alt="Atlas demo" width="31%">
+<img src="screenshots/ava-glass.png" alt="Glass demo" width="31%">
+</p>
+<p align="center"><sub>Synthetic preview data only</sub></p>
+
+## Upstream Pro 4.11 base
 
 A redesigned subscription workspace with a desktop overview/connection split, mobile-first onboarding, searchable protocol filters, and explicit refresh/offline states. Custom reseller colors and light/dark modes remain supported.
 
@@ -205,26 +218,14 @@ The PasarGuard dashboard keeps using its own theme key. As a result, switching t
 Run on an existing PasarGuard server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/PEDIHS/zomorod-template/main/install.sh | sudo bash
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
 ```
 
-Select another language:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/PEDIHS/zomorod-template/main/install.sh | sudo bash -s -- --lang en
-```
-
-Install a tagged release:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/PEDIHS/zomorod-template/main/install.sh | sudo bash -s -- --version v4.0.0
-```
-
-Supported languages: `fa`, `en`, `ru`, `zh`.
+The installer resolves one immutable fork commit and stops if the revision cannot be verified. The multilingual prebuilt supports `--lang fa|en|ru|zh` to set the initial language without overriding a returning user's selection. Updates use the same fork: `sudo zomorod update`.
 
 ### Restart-free installation
 
-The installer intentionally does **not** restart, recreate, stop or start the PasarGuard Docker stack. On the current Docker deployment it hot-applies the subscription template and dashboard loader inside the already-running backend container.
+No service restart is requested by default. On supported Docker deployments the subscription template and loader are hot-applied. New Python routes activate at the next appropriate panel restart. The explicit `--restart` option invokes PasarGuard's official CLI and may restart the entire stack; plan maintenance before using it.
 
 Key paths:
 
@@ -280,8 +281,8 @@ The CLI requires explicit confirmation. It removes only Zomorod integration, wat
 ## 🧪 Development
 
 ```bash
-git clone https://github.com/PEDIHS/zomorod-template.git
-cd zomorod-template
+git clone https://github.com/soheil819/zomorod-ava.git
+cd zomorod-ava
 bun install --frozen-lockfile
 bun run build
 ```
@@ -297,7 +298,7 @@ bash -n install.sh uninstall.sh plugin/integrate-dashboard.sh
 ## Project layout
 
 ```text
-zomorod-template/
+zomorod-ava/
 ├── src/                         # Subscription UI
 ├── plugin/
 │   ├── zomorod-special.js       # PasarGuard Settings integration

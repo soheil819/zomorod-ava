@@ -74,7 +74,7 @@ LOCK_FILE = DATA_DIR / ".admin-subscriptions.lock"
 INSTALL_STATE_FILE = DATA_DIR / "install-state.json"
 UPDATE_REQUEST_FILE = DATA_DIR / "update-request.json"
 UPDATE_STATUS_FILE = DATA_DIR / "update-status.json"
-UPDATE_REPO_API = "https://api.github.com/repos/PEDIHS/zomorod-template/commits/main"
+UPDATE_REPO_API = "https://api.github.com/repos/soheil819/zomorod-ava/commits/main"
 UPDATE_CACHE_TTL = 300
 _UPDATE_CACHE: dict[str, object] = {"checked_at": 0.0, "latest_sha": None, "error": None}
 _ROUTES_CACHE: dict[str, object] = {"mtime_ns": None, "size": None, "state": None}
@@ -766,7 +766,7 @@ def _compatibility_report() -> dict:
         except (TypeError, ValueError):
             checks[name] = False
     return {
-        "zomorod_version": "4.11.1",
+        "zomorod_version": "4.12.0-ava.1",
         "panel_version": panel_version,
         "tested_panel_version": "5.6.0",
         "contracts_ok": all(checks.values()),
