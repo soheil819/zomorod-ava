@@ -211,55 +211,21 @@ html[data-zomorod-layout="neon"] .pro-shell .pro-range-control .ios-segmented-it
 }
 @media (min-width:851px){
   html[data-zomorod-layout="neon"] .pro-shell .pro-dashboard-grid{
-    grid-template-columns:minmax(0,1.32fr) minmax(0,0.88fr);
-    grid-template-rows:auto auto auto 1fr auto;
-    gap:16px;
-    align-items:stretch;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview{display:contents}
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-hero{
-    grid-column:1;
-    grid-row:1;
-    padding:24px;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-stat-grid{
-    grid-column:2;
-    grid-row:1;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:12px;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.treasury-traffic-card{
-    grid-column:1;
-    grid-row:2 / 5;
-    align-self:start;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-devices-card{
-    grid-column:2;
-    grid-row:2;
-    align-self:start;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-detail-card{
-    grid-column:2;
-    grid-row:3;
-    align-self:start;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-notice{
-    grid-column:2;
-    grid-row:4;
-    align-self:start;
-  }
-  html[data-zomorod-layout="neon"] .pro-shell .pro-connections{
-    grid-column:1 / -1;
-    grid-row:5;
-    display:grid;
-    grid-template-columns:minmax(0,0.72fr) minmax(0,1.48fr);
+    grid-template-columns:minmax(0,0.96fr) minmax(0,1.24fr);
+    grid-template-rows:auto auto auto auto minmax(0,1fr);
     gap:16px;
     align-items:start;
   }
-  html[data-zomorod-layout="neon"] .pro-shell .treasury-config-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:10px;
-  }
+  html[data-zomorod-layout="neon"] .pro-shell :is(.pro-overview,.pro-connections){display:contents}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-hero{grid-column:1;grid-row:1;padding:24px}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-stat-grid{grid-column:2;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-devices-card{grid-column:1;grid-row:2}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-detail-card{grid-column:2;grid-row:2}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.pro-notice{grid-column:1 / -1;grid-row:3}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-connect-guide{grid-column:1;grid-row:4}
+  html[data-zomorod-layout="neon"] .pro-shell .pro-overview>.treasury-traffic-card{grid-column:1;grid-row:5;align-self:start}
+  html[data-zomorod-layout="neon"] .pro-shell #connection-links{grid-column:2;grid-row:4 / 6;align-self:start;min-width:0}
+  html[data-zomorod-layout="neon"] .pro-shell .treasury-config-grid{grid-template-columns:minmax(0,1fr);gap:10px}
   html[data-zomorod-layout="neon"] .pro-shell .treasury-server-icon{display:none}
 }
 
@@ -439,45 +405,26 @@ html[data-zomorod-layout="atlas"] .pro-shell .pro-apps-section{border-top-width:
 }
 @media (min-width:851px){
   html[data-zomorod-layout="atlas"] .pro-shell .pro-dashboard-grid{
-    grid-template-columns:minmax(0,1fr);
-    gap:20px;
-  }
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview{
-    display:grid;
     grid-template-columns:minmax(0,360px) minmax(0,1fr);
-    grid-template-rows:auto auto auto auto 1fr;
+    grid-template-rows:auto auto auto auto minmax(0,1fr);
     gap:16px 20px;
     align-items:start;
   }
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-stat-grid{
-    grid-column:1 / -1;
-    grid-row:1;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
+  html[data-zomorod-layout="atlas"] .pro-shell :is(.pro-overview,.pro-connections){display:contents}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-stat-grid{grid-column:1 / -1;grid-row:1;grid-template-columns:repeat(4,minmax(0,1fr))}
   html[data-zomorod-layout="atlas"] .pro-shell .pro-stat{border-bottom:0;border-inline-end:1px solid var(--border)}
   html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:nth-child(2n){border-inline-end:1px solid var(--border)}
   html[data-zomorod-layout="atlas"] .pro-shell .pro-stat:last-child{border-inline-end:0}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-hero{
-    grid-column:1;
-    grid-row:2;
-    padding:20px;
-  }
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-hero{grid-column:1;grid-row:2;padding:20px}
   html[data-zomorod-layout="atlas"] .pro-shell .pro-hero-body{padding-block:16px}
   html[data-zomorod-layout="atlas"] .pro-shell .pro-orbit{width:88px;height:88px;flex-basis:88px}
   html[data-zomorod-layout="atlas"] .pro-shell .pro-balance>strong{font-size:28px}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-devices-card{grid-column:1;grid-row:3}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-detail-card{grid-column:1;grid-row:4}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-notice{grid-column:1;grid-row:5}
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.treasury-traffic-card{
-    grid-column:2;
-    grid-row:2 / 6;
-  }
-  html[data-zomorod-layout="atlas"] .pro-shell .pro-connections{
-    display:grid;
-    grid-template-columns:minmax(0,360px) minmax(0,1fr);
-    gap:20px;
-    align-items:start;
-  }
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-devices-card{grid-column:2;grid-row:2}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-detail-card{grid-column:2;grid-row:3}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.pro-notice{grid-column:1;grid-row:3}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-connect-guide{grid-column:1;grid-row:4}
+  html[data-zomorod-layout="atlas"] .pro-shell .pro-overview>.treasury-traffic-card{grid-column:1;grid-row:5;align-self:start;min-width:0}
+  html[data-zomorod-layout="atlas"] .pro-shell #connection-links{grid-column:2;grid-row:4 / 6;align-self:start;min-width:0}
 }
 
 /* ── GLASS: Calm readable layered frosted material (Hero+Stats | Chart above fold) ── */
@@ -613,6 +560,14 @@ html[data-zomorod-layout="glass"] .pro-shell .pro-protocol-filters button[aria-p
     grid-column:2;
     grid-row:3 / 7;
     gap:20px;
+  }
+}
+@media (min-width:851px){
+  html:is([data-zomorod-layout="neon"],[data-zomorod-layout="atlas"]) .pro-shell .treasury-traffic-card {
+    container-type:inline-size;
+  }
+  html:is([data-zomorod-layout="neon"],[data-zomorod-layout="atlas"]) .pro-shell .pro-usage-summary {
+    grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){

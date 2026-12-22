@@ -185,22 +185,25 @@ try {
     await page.waitForTimeout(120);
     const geom=await page.evaluate(()=>{
       const rect=sel=>document.querySelector(sel).getBoundingClientRect();
-      const boxes=['.pro-hero','.pro-stat-grid','.treasury-traffic-card','[data-zomorod-devices]','.pro-connections'].map(rect);
+      const boxes=['.pro-hero','.pro-stat-grid','.treasury-traffic-card','[data-zomorod-devices]','#connection-links','.pro-connect-guide'].map(rect);
       const overlaps=(a,b)=>!(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1);
       let overlap=false;
       for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++) if(overlaps(boxes[i],boxes[j])) overlap=true;
-      const [h,,t,,c]=boxes;
+      const [h,,t,,c,g]=boxes;
+      const chartUnderGuide=Math.abs(t.left-g.left)<3 && Math.abs(t.width-g.width)<3 && g.bottom<=t.top+1 && t.top<c.bottom;
       const chartCard=t.width;
       const chartSvg=document.querySelector('.treasury-traffic-card .recharts-surface')?.getBoundingClientRect().width || 0;
       const h1Tracking=getComputedStyle(document.querySelector('.pro-page-heading h1')).letterSpacing;
       return {
         key:`${Math.round(h.width/60)}:${Math.round(h.x/60)}:${Math.round(t.x/60)}:${Math.round(c.width/60)}:${Math.round(c.x/60)}`,
         overlap,
+        chartUnderGuide,
         chartFill: chartCard > 0 ? chartSvg / chartCard : 0,
         h1Tracking,
       };
     });
     assert.ok(!geom.overlap,'desktop panels must not overlap in '+layout);
+    if (['atlas','neon'].includes(layout)) assert.ok(geom.chartUnderGuide,'usage chart must occupy the spare sidebar directly below the connection guide in '+layout);
     assert.ok(geom.chartFill>=0.75,`chart SVG must fill its container in ${layout} (got ${(geom.chartFill*100).toFixed(0)}%)`);
     if (layout!=='original') assert.ok(geom.h1Tracking==='0px'||geom.h1Tracking==='normal',`RTL heading letter-spacing must be 0 in ${layout}, got ${geom.h1Tracking}`);
     desktopLayouts.add(geom.key);
@@ -211,6 +214,25 @@ try {
     await page.screenshot({path:new URL('../screenshots/pro-'+layout+'-dark-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
   }
   assert.equal(desktopLayouts.size,4,'all four desktop layouts must have distinct spatial geometry');
+  // Reproduce a long synthetic configuration list and verify chart placement.
+  const shortLinks=fixture.links;
+  fixture.links=Array.from({length:40},(_,i)=>'vless://demo@server'+i+'.example.com:443?security=tls#Server-'+i);
+  await switchLayout('atlas');
+  await page.locator('.pro-refresh').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.treasury-config-card').length===40);
+  assert.ok(await page.evaluate(()=>{
+    const guide=document.querySelector('.pro-connect-guide').getBoundingClientRect();
+    const chart=document.querySelector('.treasury-traffic-card').getBoundingClientRect();
+    const list=document.querySelector('#connection-links').getBoundingClientRect();
+    const grid=document.querySelector('.treasury-config-grid');
+    return Math.abs(chart.left-guide.left)<3 && guide.bottom<=chart.top+1
+      && chart.top<list.bottom && grid.scrollHeight>grid.clientHeight
+      && document.documentElement.scrollWidth<=window.innerWidth;
+  }),'long config list must have chart in the spare adjacent column');
+  fixture.links=shortLinks;
+  await page.locator('.pro-refresh').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.treasury-config-card').length===4);
+
   // Quick LTR check for all three new layouts.
   await page.evaluate(()=>{document.documentElement.dir='ltr';document.documentElement.classList.remove('dark');});
   for (const layout of ['neon','atlas','glass']) {
