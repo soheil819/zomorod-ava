@@ -1,5 +1,7 @@
 # Ava layout styles & usage-first subscription dashboard
 
+[View the full mobile and desktop screenshot gallery](GALLERY.md).
+
 The existing Zomorod design remains the default (`original`). In PasarGuard
 Settings → Zomorod → Theme Studio, the layout selector offers Original, Neon,
 Atlas and Glass. Select a layout and optionally choose either of the existing

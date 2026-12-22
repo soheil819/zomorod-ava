@@ -32,12 +32,34 @@
 - نمایش آخرین فعالیت حساب؛ نسخهٔ 5.6.0 پاسارگارد فهرست نشست‌های زندهٔ دستگاه‌ها را از API اشتراک ارائه نمی‌دهد.
 - رابط واکنش‌گرا و اصلاح فضای خالی و تراز دایرهٔ مصرف. [جزئیات و تست‌ها](docs/AVA-LAYOUTS.md).
 
+### نصب سریع از فورک آوا
+
+```bash
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
+```
+
+پیش‌فرض بدون ری‌استارت؛ جزئیات نصب و آپدیت در بخش پایین همین فایل.
+
+### پیش‌نمایش چهار طرح نهایی — دسکتاپ
+
+| Original | Neon |
+| --- | --- |
+| [![Original dark](screenshots/gallery/original-desktop-dark.png)](screenshots/gallery/original-desktop-dark.png) | [![Neon dark](screenshots/gallery/neon-desktop-dark.png)](screenshots/gallery/neon-desktop-dark.png) |
+
+| Atlas | Glass |
+| --- | --- |
+| [![Atlas dark](screenshots/gallery/atlas-desktop-dark.png)](screenshots/gallery/atlas-desktop-dark.png) | [![Glass dark](screenshots/gallery/glass-desktop-dark.png)](screenshots/gallery/glass-desktop-dark.png) |
+
+### پیش‌نمایش موبایل
+
 <p align="center">
-<img src="screenshots/ava-neon.png" alt="Neon demo" width="31%">
-<img src="screenshots/ava-atlas.png" alt="Atlas demo" width="31%">
-<img src="screenshots/ava-glass.png" alt="Glass demo" width="31%">
+<a href="screenshots/gallery/original-mobile-dark.png"><img src="screenshots/gallery/original-mobile-dark.png" alt="Original mobile" width="23%"></a>
+<a href="screenshots/gallery/neon-mobile-dark.png"><img src="screenshots/gallery/neon-mobile-dark.png" alt="Neon mobile" width="23%"></a>
+<a href="screenshots/gallery/atlas-mobile-dark.png"><img src="screenshots/gallery/atlas-mobile-dark.png" alt="Atlas mobile" width="23%"></a>
+<a href="screenshots/gallery/glass-mobile-dark.png"><img src="screenshots/gallery/glass-mobile-dark.png" alt="Glass mobile" width="23%"></a>
 </p>
-<p align="center"><sub>پیش‌نمایش با دادهٔ آزمایشی، نه حساب واقعی</sub></p>
+
+تمام تصاویر از اجرای واقعی نسخهٔ نهایی با حساب و ترافیک نمونه گرفته شده‌اند. برای تصاویر تمام‌اندازه و حالت روشن، [گالری کامل طراحی‌ها](docs/GALLERY.md) را باز کنید.
 
 ## پایهٔ upstream: Pro 4.11.1
 
@@ -82,20 +104,6 @@ node tests/browser.mjs
 ---
 
 
-## 📱 پیش‌نمایش واقعی — Light / Dark
-
-تصاویر زیر از اجرای واقعی تمپلیت زمرد گرفته شده‌اند و برای مستندات GitHub فقط Browser Chrome و آدرس پنل از آن‌ها حذف شده است.
-
-<p align="center">
-  <img src="screenshots/light-usage-announcement.webp" alt="Light usage and announcement" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-usage-announcement.webp" alt="Dark usage and announcement" width="44%">
-</p>
-
-<p align="center"><sub>داشبورد اصلی در حالت روشن و تاریک</sub></p>
-
----
-
 ## 🛡️ داشبورد اشتراک
 
 صفحه اصلی برای نمایش سریع وضعیت سرویس طراحی شده است؛ بدون شلوغی و با تمرکز روی اطلاعاتی که کاربر واقعاً نیاز دارد.
@@ -107,12 +115,6 @@ node tests/browser.mjs
 - Refresh اطلاعات
 - طراحی Responsive و Mobile-first
 - پشتیبانی مستقل از Light / Dark / System
-
-<p align="center">
-  <img src="screenshots/light-usage-announcement.webp" alt="Light usage and announcement" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-usage-announcement.webp" alt="Dark usage and announcement" width="44%">
-</p>
 
 ---
 
@@ -127,12 +129,6 @@ node tests/browser.mjs
 - اعلان Native پاسارگارد
 - حالت اعلان Special با Accent زمردی/طلایی و انیمیشن چشمگیر
 - امکان نمایش دائمی یا زمان‌بندی‌شده اعلان در چند ساعت مختلف روز
-
-<p align="center">
-  <img src="screenshots/light-usage-announcement.webp" alt="Light usage and announcement" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-usage-announcement.webp" alt="Dark usage and announcement" width="44%">
-</p>
 
 ### اعلان Special
 
@@ -153,12 +149,6 @@ node tests/browser.mjs
 - Ping نمایشی برای هر سرور
 - نمایش نام و Flag سرورها
 - کنترل مستقل نمایش کانفیگ‌های معمولی
-
-<p align="center">
-  <img src="screenshots/light-configs.webp" alt="Light configuration list" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-configs.webp" alt="Dark configuration list" width="44%">
-</p>
 
 ### WireGuard واقعی، نه کارت ساختگی
 

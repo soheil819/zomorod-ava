@@ -21,12 +21,34 @@ This is a fork of [the original Zomorod template by PEDIHS](https://github.com/P
 
 Four layouts: Original, Neon, Atlas and Glass, independent of reseller colors and light/dark mode. Detailed usage charts for 24 hours, 7, 30 and 90 days, time/node breakdowns and real account activity. PasarGuard 5.6.0's subscription API does not expose a live per-device roster. See [design and validation](docs/AVA-LAYOUTS.md).
 
+### Quick install from the Ava fork
+
+```bash
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
+```
+
+Restart-free by default; installation and update details are below.
+
+### Four final layouts — desktop
+
+| Original | Neon |
+| --- | --- |
+| [![Original dark](screenshots/gallery/original-desktop-dark.png)](screenshots/gallery/original-desktop-dark.png) | [![Neon dark](screenshots/gallery/neon-desktop-dark.png)](screenshots/gallery/neon-desktop-dark.png) |
+
+| Atlas | Glass |
+| --- | --- |
+| [![Atlas dark](screenshots/gallery/atlas-desktop-dark.png)](screenshots/gallery/atlas-desktop-dark.png) | [![Glass dark](screenshots/gallery/glass-desktop-dark.png)](screenshots/gallery/glass-desktop-dark.png) |
+
+### Mobile previews
+
 <p align="center">
-<img src="screenshots/ava-neon.png" alt="Neon demo" width="31%">
-<img src="screenshots/ava-atlas.png" alt="Atlas demo" width="31%">
-<img src="screenshots/ava-glass.png" alt="Glass demo" width="31%">
+<a href="screenshots/gallery/original-mobile-dark.png"><img src="screenshots/gallery/original-mobile-dark.png" alt="Original mobile" width="23%"></a>
+<a href="screenshots/gallery/neon-mobile-dark.png"><img src="screenshots/gallery/neon-mobile-dark.png" alt="Neon mobile" width="23%"></a>
+<a href="screenshots/gallery/atlas-mobile-dark.png"><img src="screenshots/gallery/atlas-mobile-dark.png" alt="Atlas mobile" width="23%"></a>
+<a href="screenshots/gallery/glass-mobile-dark.png"><img src="screenshots/gallery/glass-mobile-dark.png" alt="Glass mobile" width="23%"></a>
 </p>
-<p align="center"><sub>Synthetic preview data only</sub></p>
+
+Captured from the actual final build using synthetic accounts and traffic. Open the [full design gallery](docs/GALLERY.md) for full-size screenshots and light-mode variants.
 
 ## Upstream Pro 4.11 base
 
@@ -43,20 +65,6 @@ Optional browser QA: install Python `jinja2`, run `bunx playwright install chrom
 ---
 
 
-## 📱 Real UI preview — Light / Dark
-
-The images below are documentation-ready captures based on the real Zomorod interface, with browser chrome and panel address elements removed for a cleaner GitHub presentation.
-
-<p align="center">
-  <img src="screenshots/light-dashboard.webp" alt="Zomorod light dashboard" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-dashboard.webp" alt="Zomorod dark dashboard" width="44%">
-</p>
-
-<p align="center"><sub>Main subscription dashboard in light and dark mode</sub></p>
-
----
-
 ## 🛡️ Subscription dashboard
 
 The main page focuses on the information users need immediately:
@@ -68,12 +76,6 @@ The main page focuses on the information users need immediately:
 - manual refresh
 - responsive mobile-first layout
 - independent Light / Dark / System theme support
-
-<p align="center">
-  <img src="screenshots/light-dashboard.webp" alt="Light subscription overview" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-dashboard.webp" alt="Dark subscription overview" width="44%">
-</p>
 
 ---
 
@@ -88,12 +90,6 @@ Zomorod presents usage and account data in dedicated readable cards:
 - native PasarGuard announcement
 - optional Zomorod Special announcement treatment
 - always-on or scheduled announcement windows
-
-<p align="center">
-  <img src="screenshots/light-usage-announcement.webp" alt="Light usage and announcement" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-usage-announcement.webp" alt="Dark usage and announcement" width="44%">
-</p>
 
 ### Special announcement behavior
 
@@ -112,12 +108,6 @@ The connection section keeps the original template structure while allowing Zomo
 - no fabricated latency measurements
 - names, flags and server labels
 - independent control for normal configuration visibility
-
-<p align="center">
-  <img src="screenshots/light-configs.webp" alt="Light configuration list" width="44%">
-  &nbsp;&nbsp;
-  <img src="screenshots/dark-configs.webp" alt="Dark configuration list" width="44%">
-</p>
 
 ### Real WireGuard rows only
 
