@@ -23,7 +23,7 @@ class InstallerTests(unittest.TestCase):
             command = f"""
 set -e
 REPO_OWNER=soheil819
-REPO_NAME=zomorod-ava
+REPO_NAME=zomorod-pasarguard-ava
 SOURCE_REF=main
 LANG_CODE={shlex.quote(lang)}
 TMP_DIR={shlex.quote(temp)}
@@ -36,9 +36,9 @@ fail() {{ echo "$*" >&2; exit 1; }}
 download() {{
     local url="$1" dest="$2" file
     case "$url" in
-      "https://api.github.com/repos/soheil819/zomorod-ava/commits/main?"*)
+      "https://api.github.com/repos/soheil819/zomorod-pasarguard-ava/commits/main?"*)
         printf '%s' '{{"sha":"{"invalid" if bad_ref else SHA}"}}' > "$dest" ;;
-      "https://raw.githubusercontent.com/soheil819/zomorod-ava/{SHA}/prebuilt/"*)
+      "https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/{SHA}/prebuilt/"*)
         file="${{url%%\\?*}}"; file="${{file##*/}}"
         cp "$REPO_ROOT/prebuilt/$file" "$dest" ;;
       *) fail "unexpected URL: $url" ;;

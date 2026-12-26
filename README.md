@@ -8,7 +8,7 @@
   <img alt="Zomorod" src="https://img.shields.io/badge/Zomorod-Special-065f46?style=for-the-badge&labelColor=0b2f26">
   <img alt="PasarGuard" src="https://img.shields.io/badge/PasarGuard-Compatible-b8860b?style=for-the-badge&labelColor=3a2d09">
   <img alt="Persian First" src="https://img.shields.io/badge/Language-فارسی-047857?style=for-the-badge">
-  <img alt="CI" src="https://github.com/soheil819/zomorod-ava/actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/soheil819/zomorod-pasarguard-ava/actions/workflows/ci.yml/badge.svg">
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 
 ---
 
-## نسخهٔ Ava 4.12.0-ava.1
+## نسخهٔ Ava 4.12.0-ava.2
 
 این پروژه فورک [زمرد اصلی (PEDIHS/zomorod-template)](https://github.com/PEDIHS/zomorod-template) است و اعتبار طراحی و توسعهٔ پایه متعلق به سازندگان پروژهٔ اصلی است.
 
@@ -37,7 +37,7 @@
 <div dir="ltr" align="left">
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
 ```
 
 </div>
@@ -244,7 +244,7 @@ Zomorod دیگر Local Storage مربوط به Theme پنل PasarGuard را لم
 <div dir="ltr" align="left">
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
 ```
 
 </div>

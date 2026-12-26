@@ -4,7 +4,7 @@ set -Eeuo pipefail
 LANG_CODE="fa"
 VERSION="latest"
 REPO_OWNER="soheil819"
-REPO_NAME="zomorod-ava"
+REPO_NAME="zomorod-pasarguard-ava"
 PASARGUARD_ROOT="/opt/pasarguard"
 ZOMOROD_ROOT="/opt/zomorod"
 PYTHON_BOOTSTRAP_DIR="/var/lib/pasarguard/zomorod/python"

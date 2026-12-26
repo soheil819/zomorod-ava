@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Zomorod" src="https://img.shields.io/badge/Zomorod-Special-065f46?style=for-the-badge&labelColor=0b2f26">
   <img alt="PasarGuard" src="https://img.shields.io/badge/PasarGuard-Compatible-b8860b?style=for-the-badge&labelColor=3a2d09">
-  <img alt="CI" src="https://github.com/soheil819/zomorod-ava/actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/soheil819/zomorod-pasarguard-ava/actions/workflows/ci.yml/badge.svg">
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 Zomorod keeps the original subscription UI as the primary experience and adds a separate, persistent integration layer for PasarGuard. The dashboard integration provides a native-looking **Zomorod · Special** settings tab without introducing another management database.
 
-## Ava 4.12.0-ava.1
+## Ava 4.12.0-ava.2
 
 This is a fork of [the original Zomorod template by PEDIHS](https://github.com/PEDIHS/zomorod-template). Credit for the original project and design remains with its upstream authors.
 
@@ -24,7 +24,7 @@ Four layouts: Original, Neon, Atlas and Glass, independent of reseller colors an
 ### Quick install from the Ava fork
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
 ```
 
 Restart-free by default; installation and update details are below.
@@ -208,7 +208,7 @@ The PasarGuard dashboard keeps using its own theme key. As a result, switching t
 Run on an existing PasarGuard server:
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-ava/main/install.sh -o "$tmp" && sudo bash "$tmp" --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
 ```
 
 The installer resolves one immutable fork commit and stops if the revision cannot be verified. The multilingual prebuilt supports `--lang fa|en|ru|zh` to set the initial language without overriding a returning user's selection. Updates use the same fork: `sudo zomorod update`.
@@ -271,8 +271,8 @@ The CLI requires explicit confirmation. It removes only Zomorod integration, wat
 ## 🧪 Development
 
 ```bash
-git clone https://github.com/soheil819/zomorod-ava.git
-cd zomorod-ava
+git clone https://github.com/soheil819/zomorod-pasarguard-ava.git
+cd zomorod-pasarguard-ava
 bun install --frozen-lockfile
 bun run build
 ```
@@ -288,7 +288,7 @@ bash -n install.sh uninstall.sh plugin/integrate-dashboard.sh
 ## Project layout
 
 ```text
-zomorod-ava/
+zomorod-pasarguard-ava/
 ├── src/                         # Subscription UI
 ├── plugin/
 │   ├── zomorod-special.js       # PasarGuard Settings integration
