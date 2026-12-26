@@ -357,13 +357,17 @@ PY
 
 integrate_host_dashboard() {
   local build_dir="$1"
-  mkdir -p "${build_dir}/statics"
-  if ! cmp -s "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" 2>/dev/null; then install -m 0644 "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js"; fi
-  inject_theme_guard "${build_dir}/index.html"
-  inject_theme_guard "${build_dir}/404.html"
-  inject_admin_loader "${build_dir}/index.html"
-  inject_admin_loader "${build_dir}/404.html"
-  log "dashboard integration is healthy at ${build_dir}"
+  mkdir -p "${build_dir}/statics" || return 1
+  if ! cmp -s "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" 2>/dev/null; then
+    install -m 0644 "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" || return 1
+  fi
+  inject_theme_guard "${build_dir}/index.html" &&
+    inject_theme_guard "${build_dir}/404.html" &&
+    inject_admin_loader "${build_dir}/index.html" &&
+    inject_admin_loader "${build_dir}/404.html" || return 1
+  cmp -s "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" &&
+    grep -q "${MARKER_ADMIN}" "${build_dir}/index.html" || return 1
+  log "dashboard integration is staged at ${build_dir}"
 }
 
 activate_live_docker_subscription() {
@@ -413,37 +417,100 @@ integrate_docker() {
 
   build_dir="$(find_container_dashboard_build "${cid}" || true)"
   if [[ -n "${build_dir}" ]]; then
-    docker exec "${cid}" mkdir -p "${build_dir}/statics"
-    copy_container_if_changed "${cid}" "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" || return 1
-    inject_theme_guard_container "${cid}" "${build_dir}/index.html"
-    inject_theme_guard_container "${cid}" "${build_dir}/404.html"
-    inject_admin_loader_container "${cid}" "${build_dir}/index.html"
-    inject_admin_loader_container "${cid}" "${build_dir}/404.html"
-    log "dashboard integration is healthy inside Docker service ${service} (${build_dir})"
-    dashboard_ok=1
+    if docker exec "${cid}" mkdir -p "${build_dir}/statics" &&
+       copy_container_if_changed "${cid}" "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" &&
+       inject_theme_guard_container "${cid}" "${build_dir}/index.html" &&
+       inject_theme_guard_container "${cid}" "${build_dir}/404.html" &&
+       inject_admin_loader_container "${cid}" "${build_dir}/index.html" &&
+       inject_admin_loader_container "${cid}" "${build_dir}/404.html" &&
+       container_file_matches "${cid}" "${ADMIN_JS}" "${build_dir}/statics/zomorod-special.js" &&
+       docker exec "${cid}" grep -q "${MARKER_ADMIN}" "${build_dir}/index.html" >/dev/null 2>&1; then
+      log "dashboard integration is staged inside Docker service ${service} (${build_dir})"
+      dashboard_ok=1
+    else
+      warn "dashboard asset or loader staging failed"
+    fi
   else
     warn "dashboard build was not found inside Docker service ${service}"
   fi
-  [[ ${subscription_ok} -eq 1 || ${dashboard_ok} -eq 1 || ${backend_ok} -eq 1 ]]
+  if [[ ${subscription_ok} -eq 1 && ${dashboard_ok} -eq 1 && ${backend_ok} -eq 1 ]]; then return 0; fi
+  warn "incomplete Docker integration (template=${subscription_ok}, dashboard=${dashboard_ok}, backend=${backend_ok}); will retry"
+  return 2
+}
+
+# A read-only check of the actual selected container, not just files on disk.
+# No admin token, cookie, environment dump, or response body is printed.
+check_live_integration() {
+  local service cid expected
+  service="$(detect_backend_service || true)"
+  [[ -n "${service}" ]] || { warn "live integration cannot be verified without a supported running PasarGuard container"; return 1; }
+  cid="$(get_backend_container "${service}" || true)"
+  [[ -n "${cid}" && -s "${ADMIN_JS}" ]] || return 1
+  expected="$(sha256sum "${ADMIN_JS}" | cut -d' ' -f1)"
+  docker exec -i "${cid}" sh -s -- "${expected}" <<'CHECK_LIVE'
+set -eu
+expected="$1"
+port="${UVICORN_PORT:-8000}"
+case "$port" in ''|*[!0-9]*) exit 1;; esac
+base="http://127.0.0.1:$port"
+if [ -n "${UVICORN_UDS:-}" ]; then
+  [ -S "$UVICORN_UDS" ] || exit 1
+  base="http://localhost"
+  local_request() { curl --noproxy '*' --unix-socket "$UVICORN_UDS" --connect-timeout 2 --max-time 5 "$@"; }
+elif [ -n "${UVICORN_SSL_CERTFILE:-}" ] && [ -n "${UVICORN_SSL_KEYFILE:-}" ]; then
+  # The anonymous loopback diagnostic mirrors PasarGuard's own healthcheck;
+  # never use this option for outbound requests or real subscription traffic.
+  base="https://127.0.0.1:$port"
+  local_request() { curl --noproxy '*' --insecure --connect-timeout 2 --max-time 5 "$@"; }
+else
+  local_request() { curl --noproxy '*' --connect-timeout 2 --max-time 5 "$@"; }
+fi
+status() { local_request -s -o /dev/null -w '%{http_code}' "$base$1"; }
+[ "$(status /health)" = 200 ] || { echo "Panel loopback health unavailable"; exit 1; }
+for route in /api/zomorod/profile /api/zomorod/admin-profiles /api/zomorod/admin-subscriptions /api/zomorod/compatibility; do
+  code="$(status "$route")"
+  case "$code" in 401|403) ;; *) echo "Zomorod protected route unavailable or not protected ($code)"; exit 1;; esac
+done
+# An auth catch-all must not masquerade as the actual installed routes.
+[ "$(status /api/zomorod/__unknown_readiness_probe__)" = 404 ] || { echo "Cannot disambiguate Zomorod route registration"; exit 1; }
+asset_hash="$(local_request -fs --max-filesize 1048576 "$base/statics/zomorod-special.js" | sha256sum | cut -d' ' -f1)"
+[ "$asset_hash" = "$expected" ] || { echo "Live dashboard asset missing or stale"; exit 1; }
+dashboard="${DASHBOARD_PATH:-/dashboard/}"
+case "$dashboard" in /*) ;; *) exit 1;; esac
+# Keep the loader check on loopback; reject malformed paths.
+case "$dashboard" in //*|*'?'*|*'#'*|*'://'*|*'..'*) exit 1;; esac
+html="$(local_request -fs --max-filesize 2097152 "$base$dashboard")" || exit 1
+printf '%s' "$html" | grep -q 'id="zomorod-special-loader"' || { echo "Live dashboard loader unavailable"; exit 1; }
+echo "Protected Zomorod settings/admin/namespace routes and dashboard loader verified"
+CHECK_LIVE
+}
+
+reconcile_all() {
+  local runtime_ok=0 host_backend_ok=0 host_dashboard_ok=0 docker_rc=0 host_router build_dir
+  if inject_subscription_runtime; then runtime_ok=1; else warn "subscription runtime staging failed"; fi
+  inject_pwa_loader || warn "optional PWA loader is pending"
+
+  host_router="$(find_host_router_init || true)"
+  if [[ -n "${host_router}" && -s "${BACKEND_PY}" ]]; then
+    if patch_router_file "${host_router}"; then host_backend_ok=1; else warn "could not patch host PasarGuard router registry"; fi
+  fi
+  build_dir="$(find_dashboard_build || true)"
+  if [[ -n "${build_dir}" && -f "${build_dir}/index.html" ]]; then
+    if integrate_host_dashboard "${build_dir}"; then host_dashboard_ok=1; fi
+  fi
+  integrate_docker || docker_rc=$?
+  if [[ "$docker_rc" -eq 0 && "$runtime_ok" -eq 1 ]]; then return 0; fi
+  if [[ "$docker_rc" -eq 1 && "$runtime_ok" -eq 1 && "$host_backend_ok" -eq 1 && "$host_dashboard_ok" -eq 1 ]]; then return 0; fi
+  warn "required template/dashboard/backend integration remains incomplete; no service restart was attempted"
+  return 2
 }
 
 main() {
   [[ ${EUID} -eq 0 ]] || { warn "run as root"; exit 1; }
   [[ -s "${ADMIN_JS}" ]] || { warn "admin integration JS not found: ${ADMIN_JS}"; exit 1; }
-  inject_subscription_runtime || true
-  inject_pwa_loader || true
-
-  local host_router build_dir
-  host_router="$(find_host_router_init || true)"
-  if [[ -n "${host_router}" && -s "${BACKEND_PY}" ]]; then
-    patch_router_file "${host_router}" || warn "could not patch host PasarGuard router registry"
-  fi
-
-  build_dir="$(find_dashboard_build || true)"
-  if [[ -n "${build_dir}" && -f "${build_dir}/index.html" ]]; then integrate_host_dashboard "${build_dir}"; fi
-  if integrate_docker; then exit 0; fi
-  if [[ -n "${build_dir}" && -f "${build_dir}/index.html" ]]; then exit 0; fi
-  warn "PasarGuard dashboard/container is not available yet; integration will be retried automatically. No service restart was attempted."
+  if [[ "${1:-}" == "--check-live" ]]; then check_live_integration; return $?; fi
+  [[ $# -eq 0 ]] || return 2
+  reconcile_all
 }
 
 main "$@"

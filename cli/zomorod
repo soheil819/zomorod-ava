@@ -124,7 +124,11 @@ run_latest_installer() {
   if [[ "$mode" == "update" ]]; then info "Applying Zomorod update"; else info "Installing/repairing Zomorod"; fi
   run_root bash "$tmp" "$@"
   reactivate_persistence_guard
-  ok "Zomorod ${mode} finished at ${sha:0:12}"
+  if run_root "${ZROOT}/plugin/integrate-dashboard.sh" --check-live >/dev/null 2>&1; then
+    ok "Zomorod ${mode} active at ${sha:0:12}"
+  else
+    warn "Zomorod ${mode} staged at ${sha:0:12}; native routes not verified (sudo zomorod status)"
+  fi
 }
 
 cmd_uninstall() {
@@ -155,7 +159,12 @@ cmd_restart() {
   run_root "$pg" restart --no-logs
   info "Re-applying Zomorod integration"
   reintegrate
-  ok "PasarGuard + Zomorod integration restarted"
+  if run_root "${ZROOT}/plugin/integrate-dashboard.sh" --check-live; then
+    ok "PasarGuard + Zomorod integration restarted and verified"
+  else
+    warn "Restart returned but Zomorod native settings are not verified active"
+    return 1
+  fi
 }
 
 status_line() {
@@ -197,6 +206,15 @@ cmd_status() {
     status_line "Official CLI" bad "not found"
   fi
 
+  if [[ "${EUID}" != 0 ]]; then
+    status_line "Live settings/admin API" warn "unverified; run sudo zomorod status"
+  elif [[ ! -x "${ZROOT}/plugin/integrate-dashboard.sh" ]]; then
+    status_line "Live settings/admin API" bad "integrator missing"
+  elif "${ZROOT}/plugin/integrate-dashboard.sh" --check-live >/dev/null 2>&1; then
+    status_line "Live settings/admin API" ok "protected routes and dashboard active"
+  else
+    status_line "Live settings/admin API" warn "unverified; restart/repair may be pending"
+  fi
   printf '\n'
 }
 

@@ -16,6 +16,8 @@ BACKUP_DIR=""
 SOURCE_REF="main"
 MODE="install"
 RESTART_PANEL="never"
+INTEGRATION_STAGED=0
+INTEGRATION_STATE="partial"
 
 usage() {
   cat <<'EOF'
@@ -30,13 +32,13 @@ After the first install:
 
 Safety:
   Default: hot-apply the template and integration without restarting services.
-  New Python routes activate at the next suitable panel restart.
+  --no-restart stages new Python routes; they may remain unavailable until a suitable restart.
   --restart explicitly invokes PasarGuard's CLI, which may restart the whole stack.
   The installer never invokes direct Docker lifecycle commands or reboots the host.
 
 Examples:
   install.sh
-  install.sh --lang fa
+  install.sh --lang fa --restart  # Fresh install, only when a stack restart is acceptable
   install.sh --lang en --no-restart
 EOF
 }
@@ -303,19 +305,19 @@ install_systemd_units() {
 }
 
 write_install_state() {
-  python3 - "${SOURCE_REF}" "${MODE}" <<'PY2'
+  python3 - "${SOURCE_REF}" "${MODE}" "${INTEGRATION_STATE}" <<'PY2'
 import json,re,sys
 from datetime import datetime, timezone
 from pathlib import Path
 ref=sys.argv[1]; commit=ref if re.fullmatch(r'[0-9a-f]{40}',ref) else None
 p=Path('/var/lib/pasarguard/zomorod/install-state.json'); p.parent.mkdir(parents=True,exist_ok=True)
-t=p.with_suffix('.json.tmp'); t.write_text(json.dumps({'commit':commit,'source_ref':ref,'mode':sys.argv[2],'installed_at':datetime.now(timezone.utc).isoformat()},indent=2)+'\n',encoding='utf-8'); t.chmod(0o600); t.replace(p)
+t=p.with_suffix('.json.tmp'); t.write_text(json.dumps({'commit':commit,'source_ref':ref,'mode':sys.argv[2],'integration_state':sys.argv[3],'installed_at':datetime.now(timezone.utc).isoformat()},indent=2)+'\n',encoding='utf-8'); t.chmod(0o600); t.replace(p)
 PY2
 }
 
 safe_restart_pasarguard() {
   if [[ "${RESTART_PANEL}" == "never" ]]; then
-    log "No restart requested; new Python routes activate at the next suitable panel restart"
+    log "No restart requested; checking whether the Python routes are already active"
     return 0
   fi
 
@@ -346,22 +348,22 @@ safe_restart_pasarguard() {
 
   log "re-applying Zomorod integration after the safe panel restart"
   for attempt in $(seq 1 15); do
-    "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh" >/dev/null 2>&1 || true
+    if "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh" >/dev/null 2>&1; then
+      INTEGRATION_STAGED=1
+    else
+      INTEGRATION_STAGED=0
+    fi
     if [[ -x /opt/hs-pg/plugin/integrate-dashboard.sh ]]; then
       /opt/hs-pg/plugin/integrate-dashboard.sh >/dev/null 2>&1 || true
     fi
-    if command -v systemctl >/dev/null 2>&1; then
-      if systemctl is-active --quiet zomorod-integrator.path && systemctl is-active --quiet zomorod-integrator.timer; then
-        log "event-driven integration guard is active after PasarGuard restart"
-        return 0
-      fi
-    else
+    if [[ "${INTEGRATION_STAGED}" == 1 ]] && "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh" --check-live; then
+      INTEGRATION_STATE="active"
       return 0
     fi
     sleep 1
   done
 
-  warn "PasarGuard restarted; event watcher and low-frequency reconciliation timer remain enabled"
+  warn "Panel restart returned but live Zomorod readiness is still unverified"
   return 0
 }
 
@@ -380,16 +382,25 @@ main() {
   install_systemd_units
 
   log "activating Zomorod integration on the installed panel"
-  if ! "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh"; then warn "initial live integration is pending and will be retried automatically"; fi
+  if "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh"; then INTEGRATION_STAGED=1; else warn "initial integration is incomplete and will be retried automatically"; fi
   if [[ -x /opt/hs-pg/plugin/integrate-dashboard.sh ]]; then
     /opt/hs-pg/plugin/integrate-dashboard.sh >/dev/null 2>&1 || warn "HS-PG reintegration is pending; host guard will retry it"
   fi
 
   safe_restart_pasarguard
+  if [[ "${INTEGRATION_STAGED}" == 1 ]]; then
+    if [[ "${INTEGRATION_STATE}" != active ]]; then
+      if "${ZOMOROD_ROOT}/plugin/integrate-dashboard.sh" --check-live; then INTEGRATION_STATE="active"; else INTEGRATION_STATE="pending_restart"; fi
+    fi
+  fi
   write_install_state
 
   printf '\n'
-  log "installation completed"
+  case "${INTEGRATION_STATE}" in
+    active) log "installation completed; native admin routes and dashboard are active" ;;
+    pending_restart) warn "installation staged; native settings/admin store NOT yet verified active. Run sudo zomorod status after a suitable restart." ;;
+    partial) warn "installation incomplete; template/dashboard/backend staging failed. The backup and files are retained for repair." ;;
+  esac
   printf '  • Subscription template: %s\n' "${TEMPLATE_FILE}"
   printf '  • Plugin files:          %s\n' "${ZOMOROD_ROOT}/plugin"
   printf '  • Backend addon:         %s\n' "${ZOMOROD_ROOT}/backend/zomorod_admin_subscriptions.py"
@@ -400,8 +411,13 @@ main() {
   printf '  • Persistence:           pre-start Python bootstrap + event watcher + low-frequency self-heal\n'
   printf '  • Service lifecycle:     no restart by default; --restart may restart the stack\n'
   printf '  • Update command:        sudo zomorod update\n'
-  printf '\nNew Python routes activate at the next suitable panel restart; the subscription UI is hot-applied where supported.\n'
-  printf 'Open PasarGuard → Settings → Zomorod to manage namespaces and preferences.\n'
+  if [[ "${INTEGRATION_STATE}" == active ]]; then
+    printf 'Open PasarGuard → Settings → Zomorod to manage namespaces and preferences.\n'
+  elif [[ "${INTEGRATION_STATE}" == partial || "${RESTART_PANEL}" == explicit ]]; then
+    return 2
+  else
+    printf 'Fresh installs: use --restart only if a stack restart is acceptable; otherwise restart later, then verify with sudo zomorod status.\n'
+  fi
 }
 
 main "$@"

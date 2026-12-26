@@ -15,7 +15,7 @@
 
 Zomorod keeps the original subscription UI as the primary experience and adds a separate, persistent integration layer for PasarGuard. The dashboard integration provides a native-looking **Zomorod · Special** settings tab without introducing another management database.
 
-## Ava 4.12.0-ava.2
+## Ava 4.12.0-ava.3 Preview
 
 This is a fork of [the original Zomorod template by PEDIHS](https://github.com/PEDIHS/zomorod-template). Credit for the original project and design remains with its upstream authors.
 
@@ -24,10 +24,10 @@ Four layouts: Original, Neon, Atlas and Glass, independent of reseller colors an
 ### Quick install from the Ava fork
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.3-preview/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.3-preview --no-restart
 ```
 
-Restart-free by default; installation and update details are below.
+Restart-free by default. This preview reports active only after template, dashboard loader and protected admin API checks pass. On a fresh install, pending_restart means the files are staged but native settings are not verified; restart PasarGuard at a suitable time (or explicitly replace `--no-restart` with `--restart` if a stack restart is acceptable), then run `sudo zomorod status`. Partial means staging did not finish. Tested with local fixtures, not a production deployment.
 
 ### Four final layouts — desktop
 
@@ -208,7 +208,7 @@ The PasarGuard dashboard keeps using its own theme key. As a result, switching t
 Run on an existing PasarGuard server:
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.3-preview/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.3-preview --no-restart
 ```
 
 The installer resolves one immutable fork commit and stops if the revision cannot be verified. The multilingual prebuilt supports `--lang fa|en|ru|zh` to set the initial language without overriding a returning user's selection. Updates use the same fork: `sudo zomorod update`.

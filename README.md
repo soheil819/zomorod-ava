@@ -23,7 +23,7 @@
 
 ---
 
-## نسخهٔ Ava 4.12.0-ava.2
+## پیش‌نمایش Ava 4.12.0-ava.3
 
 این پروژه فورک [زمرد اصلی (PEDIHS/zomorod-template)](https://github.com/PEDIHS/zomorod-template) است و اعتبار طراحی و توسعهٔ پایه متعلق به سازندگان پروژهٔ اصلی است.
 
@@ -37,12 +37,12 @@
 <div dir="ltr" align="left">
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.3-preview/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.3-preview --no-restart
 ```
 
 </div>
 
-پیش‌فرض بدون ری‌استارت؛ جزئیات نصب و آپدیت در بخش پایین همین فایل.
+پیش‌فرض بدون ری‌استارت. این نسخه فقط وقتی ادغام قالب، داشبورد و APIهای محافظت‌شدهٔ ادمین را تأیید کند، نصب را فعال اعلام می‌کند. در نصب تازه، اگر وضعیت pending_restart بود، در زمان مناسب پنل پاسارگارد را ری‌استارت کنید (یا در نصب اولیه با اطلاع از قطع احتمالی، گزینهٔ `--restart` را جایگزین `--no-restart` کنید). سپس با `sudo zomorod status` بررسی کنید. اگر partial بود، نصب ناقص است؛ نسخهٔ پایدار قبلی و دادهٔ کاربران تغییر نمی‌کنند. این پیش‌نمایش روی نمونه‌های محلی تست شده، نه سرور تولید.
 
 ### پیش‌نمایش چهار طرح نهایی — دسکتاپ
 
@@ -244,7 +244,7 @@ Zomorod دیگر Local Storage مربوط به Theme پنل PasarGuard را لم
 <div dir="ltr" align="left">
 
 ```bash
-tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.2/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.2 --no-restart
+tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/soheil819/zomorod-pasarguard-ava/v4.12.0-ava.3-preview/install.sh -o "$tmp" && sudo bash "$tmp" --version v4.12.0-ava.3-preview --no-restart
 ```
 
 </div>
